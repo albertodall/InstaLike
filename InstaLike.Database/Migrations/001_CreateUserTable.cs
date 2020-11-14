@@ -13,27 +13,27 @@ namespace Instalike.Database.Migrations
 
             Create.Column("Nickname")
                 .OnTable("User").InSchema("dbo")
-                .AsString(20)
+                .AsAnsiString(20)
                 .NotNullable().WithDefaultValue(string.Empty);
             Create.Column("Password")
                 .OnTable("User").InSchema("dbo")
-                .AsString(64)
+                .AsAnsiString(64)
                 .NotNullable().WithDefaultValue(string.Empty);
             Create.Column("Name")
                 .OnTable("User").InSchema("dbo")
-                .AsString(30)
+                .AsAnsiString(30)
                 .NotNullable().WithDefaultValue(string.Empty);
             Create.Column("Surname")
                 .OnTable("User").InSchema("dbo")
-                .AsString(50)
+                .AsAnsiString(50)
                 .NotNullable().WithDefaultValue(string.Empty);
             Create.Column("Email")
                 .OnTable("User").InSchema("dbo")
-                .AsString(50)
+                .AsAnsiString(50)
                 .NotNullable().WithDefaultValue(string.Empty);
             Create.Column("Biography")
                 .OnTable("User").InSchema("dbo")
-                .AsString(500)
+                .AsAnsiString(500)
                 .NotNullable().WithDefaultValue(string.Empty);
             Create.Column("RegistrationDate")
                 .OnTable("User").InSchema("dbo")
@@ -52,10 +52,6 @@ namespace Instalike.Database.Migrations
             Create.UniqueConstraint("IX_User_Nickname")
                 .OnTable("User").WithSchema("dbo")
                 .Column("Nickname").NonClustered();
-
-            // ProfilePicture varbinary(max)
-            // ProfilePictureGuid ROWGUIDCOL (default newsequentiald)
-            // Unique Key ProfilePictureGuid
         }
     }
 }

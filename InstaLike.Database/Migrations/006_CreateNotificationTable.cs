@@ -9,7 +9,7 @@ namespace Instalike.Database.Migrations
         public override void Up()
         {
             Create.Table("Notification").InSchema("dbo")
-               .WithColumn("ID").AsInt32().Identity(1, 1);
+                .WithColumn("ID").AsInt32().Identity(1, 1);
 
             Create.Column("SenderID")
                 .OnTable("Notification").InSchema("dbo")
@@ -21,7 +21,7 @@ namespace Instalike.Database.Migrations
                 .NotNullable();
             Create.Column("Message")
                 .OnTable("Notification").InSchema("dbo")
-                .AsString(200)
+                .AsAnsiString(200)
                 .NotNullable().WithDefaultValue(string.Empty);
             Create.Column("ReadByRecipient")
                 .OnTable("Notification").InSchema("dbo")

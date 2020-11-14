@@ -9,11 +9,11 @@ namespace Instalike.Database.Migrations
         public override void Up()
         {
             Create.Table("Comment").InSchema("dbo")
-               .WithColumn("ID").AsInt32().Identity(1, 1);
+                .WithColumn("ID").AsInt32().Identity(1, 1);
 
             Create.Column("Text")
                 .OnTable("Comment").InSchema("dbo")
-                .AsString(500)
+                .AsAnsiString(500)
                 .NotNullable().WithDefaultValue(string.Empty);
             Create.Column("UserID")
                 .OnTable("Comment").InSchema("dbo")

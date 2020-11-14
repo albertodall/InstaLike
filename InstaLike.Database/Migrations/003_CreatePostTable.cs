@@ -9,7 +9,7 @@ namespace Instalike.Database.Migrations
         public override void Up()
         {
             Create.Table("Post").InSchema("dbo")
-               .WithColumn("ID").AsInt32().Identity(1, 1);
+                .WithColumn("ID").AsInt32().Identity(1, 1);
 
             Create.Column("UserID")
                 .OnTable("Post").InSchema("dbo")
@@ -17,7 +17,7 @@ namespace Instalike.Database.Migrations
                 .NotNullable();
             Create.Column("Text")
                 .OnTable("Post").InSchema("dbo")
-                .AsString(500)
+                .AsAnsiString(500)
                 .NotNullable().WithDefaultValue(string.Empty);
             Create.Column("PostDate")
                 .OnTable("Post").InSchema("dbo")
