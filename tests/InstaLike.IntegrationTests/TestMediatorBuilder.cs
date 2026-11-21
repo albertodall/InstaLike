@@ -7,6 +7,10 @@ using Serilog;
 
 namespace InstaLike.IntegrationTests
 {
+    /// <summary>
+    /// Builds the application's MediatR pipeline, with its handlers and behaviors such as the unit of work,
+    /// on the test's session, so tests can send requests as the application does without starting it.
+    /// </summary>
     internal sealed class TestMediatorBuilder
     {
         private readonly IServiceCollection _services = new ServiceCollection();
@@ -33,16 +37,6 @@ namespace InstaLike.IntegrationTests
             where TImplementation : class, THandler
         {
             _services.AddTransient<THandler, TImplementation>();
-            return this;
-        }
-
-        /// <summary>
-        /// Adds a handler instance, such as one that records the events it receives.
-        /// </summary>
-        public TestMediatorBuilder WithHandler<THandler>(THandler handler)
-            where THandler : class
-        {
-            _services.AddSingleton(handler);
             return this;
         }
 
