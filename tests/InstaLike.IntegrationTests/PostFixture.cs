@@ -297,7 +297,12 @@ namespace InstaLike.IntegrationTests
                 comments = await sut.Handle(query, TestContext.Current.CancellationToken);
             }
 
-            comments.Length.Should().Be(1);
+            using (new AssertionScope())
+            {
+                comments.Length.Should().Be(1);
+                comments[0].AuthorNickName.Should().Be(author.Nickname);
+                comments[0].Text.Should().Be("First comment");
+            }
         }
 
         [Fact]
@@ -507,6 +512,8 @@ namespace InstaLike.IntegrationTests
                 result.Value.AuthorNickName.Should().Be(author.Nickname);
                 result.Value.LikesCount.Should().Be(1);
                 result.Value.Comments.Length.Should().Be(1);
+                result.Value.Comments[0].Text.Should().Be("My comment");
+                result.Value.Comments[0].AuthorNickName.Should().Be(reader.Nickname);
                 result.Value.IsLikedByCurrentUser.Should().BeTrue();
                 result.Value.CanBeLikedByCurrentUser.Should().BeTrue();
             }
