@@ -112,6 +112,8 @@ namespace InstaLike.Web.Posts
                     .JoinEntityAlias(() => commentAuthor, Restrictions.EqProperty(Projections.Property(() => commentAuthor.ID), Projections.Property(() => commentEntity.AuthorID)), JoinType.InnerJoin)
                     .WithSubquery
                         .WhereProperty(() => commentEntity.Post.ID).In(postIdsToShowInTimelineQuery)
+                    .OrderBy(() => commentEntity.CommentDate).Asc
+                    .ThenBy(() => commentEntity.ID).Asc
                     .SelectInto(() => new CommentModel
                     {
                         PostID = commentEntity.Post.ID,
@@ -182,7 +184,7 @@ namespace InstaLike.Web.Posts
                         Picture = p.Picture,
                         PostDate = p.PostDate,
                         Text = p.Text,
-                        Comments = commentsByPostID[p.ID].OrderBy(c => c.CommentDate).ToArray(),
+                        Comments = commentsByPostID[p.ID].ToArray(),
                         LikesCount = likesCountByPostID.GetValueOrDefault(p.ID),
                         IsLikedByCurrentUser = postIDsLikedByCurrentUser.Contains(p.ID),
                         CanBeLikedByCurrentUser = p.CanBeLikedBy(userID),

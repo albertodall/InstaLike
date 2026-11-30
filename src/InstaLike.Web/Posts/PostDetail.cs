@@ -73,6 +73,7 @@ namespace InstaLike.Web.Posts
                     .JoinEntityAlias(() => commentAuthor, Restrictions.EqProperty(Projections.Property(() => commentAuthor.ID), Projections.Property(() => commentEntity.AuthorID)), JoinType.InnerJoin)
                     .Where(() => commentEntity.Post.ID == request.PostID)
                     .OrderBy(() => commentEntity.CommentDate).Asc
+                    .ThenBy(() => commentEntity.ID).Asc
                     .SelectInto(() => new CommentModel
                     {
                         Text = commentEntity.Text,
