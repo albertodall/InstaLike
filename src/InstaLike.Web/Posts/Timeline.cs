@@ -116,7 +116,9 @@ namespace InstaLike.Web.Posts
                     .ThenBy(() => commentEntity.ID).Asc
                     .SelectInto(() => new CommentModel
                     {
+                        CommentID = commentEntity.ID,
                         PostID = commentEntity.Post.ID,
+                        AuthorID = commentEntity.AuthorID,
                         AuthorNickName = commentAuthor.Nickname,
                         Text = commentEntity.Text,
                         CommentDate = commentEntity.CommentDate
@@ -173,6 +175,14 @@ namespace InstaLike.Web.Posts
                 var likesCountByPostID = postLikesCountQuery.ToDictionary(l => l.PostID, l => l.Count);
                 var postIDsLikedByCurrentUser = postsLikedByCurrentUserQuery.ToHashSet();
                 var commentsByPostID = commentsQuery.ToLookup(c => c.PostID);
+                foreach (var timelinePost in posts)
+                {
+                    foreach (var comment in commentsByPostID[timelinePost.ID])
+                    {
+                        comment.CanBeEditedByCurrentUser = timelinePost.CanCommentBeEditedBy(userID, comment.AuthorID);
+                        comment.CanBeDeletedByCurrentUser = timelinePost.CanCommentBeDeletedBy(userID, comment.AuthorID);
+                    }
+                }
 
                 timeline = new TimelineModel
                 {

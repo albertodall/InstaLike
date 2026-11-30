@@ -1,4 +1,5 @@
-﻿using FluentAssertions;
+﻿using System;
+using FluentAssertions;
 using FluentAssertions.Execution;
 using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
@@ -33,6 +34,105 @@ namespace InstaLike.Core.Tests
                 comment.AuthorID.Should().Be(commentAuthorID);
                 comment.Text.Should().Be((CommentText)"test comment");
             }
+        }
+
+        [Fact]
+        public void Comment_Author_Should_Edit_His_Comment()
+        {
+            var commentAuthorID = MemberId.New();
+            var sut = new Post(PostAuthorID, PictureId.New(), (PostText)"test post");
+            var comment = sut.CommentBy(commentAuthorID, (CommentText)"test comment");
+
+            var result = sut.EditCommentBy(commentAuthorID, comment.ID, (CommentText)"edited comment");
+
+            using (new AssertionScope())
+            {
+                result.IsSuccess.Should().BeTrue();
+                comment.Text.Should().Be((CommentText)"edited comment");
+            }
+        }
+
+        [Fact]
+        public void Post_Author_Should_Not_Edit_Comments_Of_Other_Users()
+        {
+            var sut = new Post(PostAuthorID, PictureId.New(), (PostText)"test post");
+            var comment = sut.CommentBy(MemberId.New(), (CommentText)"test comment");
+
+            var result = sut.EditCommentBy(PostAuthorID, comment.ID, (CommentText)"edited comment");
+
+            using (new AssertionScope())
+            {
+                result.Error.Should().Be(PostErrors.CommentEditNotAllowed);
+                comment.Text.Should().Be((CommentText)"test comment");
+            }
+        }
+
+        [Fact]
+        public void Editing_A_Missing_Comment_Should_Fail()
+        {
+            var sut = new Post(PostAuthorID, PictureId.New(), (PostText)"test post");
+            var missingCommentID = Guid.NewGuid();
+
+            var result = sut.EditCommentBy(PostAuthorID, missingCommentID, (CommentText)"edited comment");
+
+            result.Error.Should().Be(PostErrors.CommentNotFound(missingCommentID));
+        }
+
+        [Fact]
+        public void Comment_Author_Should_Delete_His_Comment()
+        {
+            var commentAuthorID = MemberId.New();
+            var sut = new Post(PostAuthorID, PictureId.New(), (PostText)"test post");
+            var comment = sut.CommentBy(commentAuthorID, (CommentText)"test comment");
+
+            var result = sut.DeleteCommentBy(commentAuthorID, comment.ID);
+
+            using (new AssertionScope())
+            {
+                result.IsSuccess.Should().BeTrue();
+                sut.Comments.Should().BeEmpty();
+            }
+        }
+
+        [Fact]
+        public void Post_Author_Should_Delete_Comments_Of_Other_Users()
+        {
+            var sut = new Post(PostAuthorID, PictureId.New(), (PostText)"test post");
+            var comment = sut.CommentBy(MemberId.New(), (CommentText)"test comment");
+
+            var result = sut.DeleteCommentBy(PostAuthorID, comment.ID);
+
+            using (new AssertionScope())
+            {
+                result.IsSuccess.Should().BeTrue();
+                sut.Comments.Should().BeEmpty();
+            }
+        }
+
+        [Fact]
+        public void Reader_Should_Not_Delete_Comments_Of_Other_Users()
+        {
+            var sut = new Post(PostAuthorID, PictureId.New(), (PostText)"test post");
+            var comment = sut.CommentBy(MemberId.New(), (CommentText)"test comment");
+
+            var result = sut.DeleteCommentBy(MemberId.New(), comment.ID);
+
+            using (new AssertionScope())
+            {
+                result.Error.Should().Be(PostErrors.CommentDeleteNotAllowed);
+                sut.Comments.Should().ContainSingle();
+            }
+        }
+
+        [Fact]
+        public void Deleting_A_Missing_Comment_Should_Fail()
+        {
+            var sut = new Post(PostAuthorID, PictureId.New(), (PostText)"test post");
+            var missingCommentID = Guid.NewGuid();
+
+            var result = sut.DeleteCommentBy(PostAuthorID, missingCommentID);
+
+            result.Error.Should().Be(PostErrors.CommentNotFound(missingCommentID));
         }
 
         [Fact]

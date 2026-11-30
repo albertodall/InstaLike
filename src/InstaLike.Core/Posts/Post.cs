@@ -93,6 +93,50 @@ namespace InstaLike.Core.Posts
             return comment;
         }
 
+        public virtual Result EditCommentBy(MemberId memberID, Guid commentID, CommentText text)
+        {
+            var comment = _comments.SingleOrDefault(c => c.ID == commentID);
+            if (comment is null)
+            {
+                return Result.Failure(PostErrors.CommentNotFound(commentID));
+            }
+
+            if (!CanCommentBeEditedBy(memberID, comment.AuthorID))
+            {
+                return Result.Failure(PostErrors.CommentEditNotAllowed);
+            }
+
+            comment.UpdateText(text);
+            return Result.Ok();
+        }
+
+        public virtual Result DeleteCommentBy(MemberId memberID, Guid commentID)
+        {
+            var comment = _comments.SingleOrDefault(c => c.ID == commentID);
+            if (comment is null)
+            {
+                return Result.Failure(PostErrors.CommentNotFound(commentID));
+            }
+
+            if (!CanCommentBeDeletedBy(memberID, comment.AuthorID))
+            {
+                return Result.Failure(PostErrors.CommentDeleteNotAllowed);
+            }
+
+            _comments.Remove(comment);
+            return Result.Ok();
+        }
+
+        public virtual bool CanCommentBeEditedBy(MemberId memberID, MemberId commentAuthorID)
+        {
+            return memberID == commentAuthorID;
+        }
+
+        public virtual bool CanCommentBeDeletedBy(MemberId memberID, MemberId commentAuthorID)
+        {
+            return memberID == commentAuthorID || memberID == AuthorID;
+        }
+
         public virtual bool CanBeEditedBy(MemberId memberID)
         {
             return AuthorID == memberID;

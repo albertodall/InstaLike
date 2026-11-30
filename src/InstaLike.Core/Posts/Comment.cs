@@ -25,9 +25,14 @@ namespace InstaLike.Core.Posts
 
         public virtual MemberId AuthorID { get; protected set; }
 
-        private readonly string _text;
+        private string _text;
         public virtual CommentText Text => (CommentText)_text;
 
         public virtual DateTimeOffset CommentDate { get; protected set; }
+
+        protected internal virtual void UpdateText(CommentText text)
+        {
+            _text = text.Value;
+        }
     }
 }

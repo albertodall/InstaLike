@@ -11,6 +11,7 @@ namespace InstaLike.Web.Posts
     public sealed class PostController : Controller
     {
         private const string MissingPost = "This post does not exist.";
+        private const string MissingComment = "This comment does not exist.";
 
         private readonly ISender _dispatcher;
 
@@ -121,10 +122,40 @@ namespace InstaLike.Web.Posts
             var command = new PublishCommentCommand(newComment.PostID, newComment.CommentText, User.GetMemberID());
             await _dispatcher.Send(command);
 
-            var commentsQuery = new PostCommentsQuery(newComment.PostID);
-            var comments = await _dispatcher.Send(commentsQuery);
+            return await GetPostComments(newComment.PostID);
+        }
 
-            return PartialView("_CommentsPartial", comments);
+        [HttpPost]
+        public async Task<IActionResult> EditComment(EditCommentModel editedComment)
+        {
+            if (ModelState.GetFieldValidationState(nameof(EditCommentModel.PostID)) == ModelValidationState.Invalid
+                || ModelState.GetFieldValidationState(nameof(EditCommentModel.CommentID)) == ModelValidationState.Invalid)
+            {
+                return BadRequest(MissingComment);
+            }
+
+            var command = new EditCommentCommand(User.GetMemberID(), editedComment.PostID, editedComment.CommentID, editedComment.CommentText);
+            var commandResult = await _dispatcher.Send(command);
+
+            return commandResult.IsSuccess ?
+                await GetPostComments(editedComment.PostID) :
+                CommentChangeFailed(commandResult.Error);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DeleteComment(DeleteCommentModel deletedComment)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(MissingComment);
+            }
+
+            var command = new DeleteCommentCommand(User.GetMemberID(), deletedComment.PostID, deletedComment.CommentID);
+            var commandResult = await _dispatcher.Send(command);
+
+            return commandResult.IsSuccess ?
+                await GetPostComments(deletedComment.PostID) :
+                CommentChangeFailed(commandResult.Error);
         }
 
         [HttpPost]
@@ -163,6 +194,24 @@ namespace InstaLike.Web.Posts
             var queryResult = await _dispatcher.Send(query);
 
             return queryResult.IsSuccess ? Ok(queryResult.Value) : BadRequest(queryResult.Error.Description);
+        }
+
+        private async Task<IActionResult> GetPostComments(PostId postID)
+        {
+            var commentsQuery = new PostCommentsQuery(postID, User.GetMemberID());
+            var comments = await _dispatcher.Send(commentsQuery);
+
+            return PartialView("_CommentsPartial", comments);
+        }
+
+        private IActionResult CommentChangeFailed(Error error)
+        {
+            return error.Type switch
+            {
+                ErrorType.Forbidden => Forbid(),
+                ErrorType.NotFound => NotFound(error.Description),
+                _ => BadRequest(error.Description)
+            };
         }
     }
 }

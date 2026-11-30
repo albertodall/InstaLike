@@ -290,7 +290,7 @@ namespace InstaLike.IntegrationTests
                 await session.FlushAsync(TestContext.Current.CancellationToken);
             }
 
-            var query = new PostCommentsQuery(post.ID);
+            var query = new PostCommentsQuery(post.ID, author.ID);
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new PostCommentsQueryHandler(session, Log.Logger);
@@ -857,6 +857,175 @@ namespace InstaLike.IntegrationTests
             var deleteResult = await SendAsync(new DeletePostCommand(author.ID, missingPostID));
 
             deleteResult.Error.Should().Be(PostErrors.NotFound(missingPostID));
+        }
+
+        [Fact]
+        public async Task Comment_Author_Should_Edit_His_Comment()
+        {
+            var author = TestDataHelper.NewMember("commentpostauthor");
+            var reader = TestDataHelper.NewMember("commentauthor");
+            var post = TestDataHelper.NewPost(author);
+            await SaveAsync(author, reader, post);
+            var commentID = (await SendAsync(new PublishCommentCommand(post.ID, "comment to edit", reader.ID))).Value;
+
+            var editResult = await SendAsync(new EditCommentCommand(reader.ID, post.ID, commentID, "edited comment"));
+
+            using (new AssertionScope())
+            {
+                editResult.IsSuccess.Should().BeTrue();
+                (await CommentTextAsync(commentID)).Should().Be("edited comment");
+            }
+        }
+
+        [Fact]
+        public async Task Post_Author_Cannot_Edit_A_Comment_Of_Another_User()
+        {
+            var author = TestDataHelper.NewMember("commentpostauthor");
+            var reader = TestDataHelper.NewMember("commentauthor");
+            var post = TestDataHelper.NewPost(author);
+            await SaveAsync(author, reader, post);
+            var commentID = (await SendAsync(new PublishCommentCommand(post.ID, "comment to keep", reader.ID))).Value;
+
+            var editResult = await SendAsync(new EditCommentCommand(author.ID, post.ID, commentID, "edited comment"));
+
+            using (new AssertionScope())
+            {
+                editResult.Error.Should().Be(PostErrors.CommentEditNotAllowed);
+                (await CommentTextAsync(commentID)).Should().Be("comment to keep");
+            }
+        }
+
+        [Fact]
+        public async Task Should_Not_Edit_A_Comment_With_An_Invalid_Text()
+        {
+            var author = TestDataHelper.NewMember("commentpostauthor");
+            var reader = TestDataHelper.NewMember("commentauthor");
+            var post = TestDataHelper.NewPost(author);
+            await SaveAsync(author, reader, post);
+            var commentID = (await SendAsync(new PublishCommentCommand(post.ID, "comment to keep", reader.ID))).Value;
+
+            var editResult = await SendAsync(new EditCommentCommand(reader.ID, post.ID, commentID, string.Empty));
+
+            using (new AssertionScope())
+            {
+                editResult.Error.Should().Be(PostErrors.CommentTextEmpty);
+                (await CommentTextAsync(commentID)).Should().Be("comment to keep");
+            }
+        }
+
+        [Fact]
+        public async Task Post_Author_Should_Delete_A_Comment_Of_Another_User_Keeping_Its_Notification()
+        {
+            var author = TestDataHelper.NewMember("commentpostauthor");
+            var reader = TestDataHelper.NewMember("commentauthor");
+            var post = TestDataHelper.NewPost(author);
+            await SaveAsync(author, reader, post);
+            var deletedCommentID = (await SendAsync(new PublishCommentCommand(post.ID, "comment to delete", reader.ID))).Value;
+            var keptCommentID = (await SendAsync(new PublishCommentCommand(post.ID, "comment to keep", reader.ID))).Value;
+
+            var deleteResult = await SendAsync(new DeleteCommentCommand(author.ID, post.ID, deletedCommentID));
+
+            using (var session = Infrastructure.OpenSession())
+            {
+                using (new AssertionScope())
+                {
+                    deleteResult.IsSuccess.Should().BeTrue();
+                    session.Query<Comment>().Where(c => c.Post.ID == post.ID).Select(c => c.ID).ToList()
+                        .Should().Equal(keptCommentID);
+                    session.Query<Notification>().Count(n => n.PostID == post.ID).Should().Be(2);
+                }
+            }
+        }
+
+        [Fact]
+        public async Task Reader_Cannot_Delete_A_Comment_Of_Another_User()
+        {
+            var author = TestDataHelper.NewMember("commentpostauthor");
+            var reader = TestDataHelper.NewMember("commentauthor");
+            var otherReader = TestDataHelper.NewMember("othercommentauthor");
+            var post = TestDataHelper.NewPost(author);
+            await SaveAsync(author, reader, post);
+            await SaveAsync(otherReader);
+            var commentID = (await SendAsync(new PublishCommentCommand(post.ID, "comment to keep", reader.ID))).Value;
+
+            var deleteResult = await SendAsync(new DeleteCommentCommand(otherReader.ID, post.ID, commentID));
+
+            using (new AssertionScope())
+            {
+                deleteResult.Error.Should().Be(PostErrors.CommentDeleteNotAllowed);
+                (await CommentTextAsync(commentID)).Should().Be("comment to keep");
+            }
+        }
+
+        [Fact]
+        public async Task Cannot_Delete_A_Comment_That_Does_Not_Exist()
+        {
+            var author = TestDataHelper.NewMember("commentpostauthor");
+            var post = TestDataHelper.NewPost(author);
+            await SaveAsync(author, post);
+            var missingCommentID = Guid.NewGuid();
+
+            var deleteResult = await SendAsync(new DeleteCommentCommand(author.ID, post.ID, missingCommentID));
+
+            deleteResult.Error.Should().Be(PostErrors.CommentNotFound(missingCommentID));
+        }
+
+        [Fact]
+        public async Task Comments_Should_Tell_Who_Can_Edit_And_Delete_Them()
+        {
+            var author = TestDataHelper.NewMember("commentpostauthor");
+            var reader = TestDataHelper.NewMember("commentauthor");
+            var post = TestDataHelper.NewPost(author);
+            await SaveAsync(author, reader, post);
+            await SendAsync(new PublishCommentCommand(post.ID, "comment by the post author", author.ID));
+            await SendAsync(new PublishCommentCommand(post.ID, "comment by a reader", reader.ID));
+
+            var commentsSeenByAuthor = await ReadCommentsAsync(post.ID, author.ID);
+            var commentsSeenByReader = await ReadCommentsAsync(post.ID, reader.ID);
+
+            using (new AssertionScope())
+            {
+                commentsSeenByAuthor.Select(c => (c.CanBeEditedByCurrentUser, c.CanBeDeletedByCurrentUser))
+                    .Should().Equal((true, true), (false, true));
+                commentsSeenByReader.Select(c => (c.CanBeEditedByCurrentUser, c.CanBeDeletedByCurrentUser))
+                    .Should().Equal((false, false), (true, true));
+            }
+        }
+
+        private async Task SaveAsync(params object[] entities)
+        {
+            using (var session = Infrastructure.OpenSession())
+            {
+                foreach (var entity in entities)
+                {
+                    await session.SaveAsync(entity, TestContext.Current.CancellationToken);
+                }
+
+                await session.FlushAsync(TestContext.Current.CancellationToken);
+            }
+        }
+
+        private async Task<string> CommentTextAsync(Guid commentID)
+        {
+            using (var session = Infrastructure.OpenSession())
+            {
+                var comment = await session.GetAsync<Comment>(commentID, TestContext.Current.CancellationToken);
+                if (comment is null)
+                {
+                    throw new InvalidOperationException($"Comment {commentID} does not exist.");
+                }
+
+                return comment.Text;
+            }
+        }
+
+        private async Task<CommentModel[]> ReadCommentsAsync(PostId postID, MemberId currentUserID)
+        {
+            using (var session = Infrastructure.OpenStatelessSession())
+            {
+                var sut = new PostCommentsQueryHandler(session, Log.Logger);
+                return await sut.Handle(new PostCommentsQuery(postID, currentUserID), TestContext.Current.CancellationToken);
+            }
         }
 
         [Fact]
