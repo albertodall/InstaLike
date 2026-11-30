@@ -16,10 +16,12 @@ namespace InstaLike.Web.Posts
     public sealed class PostCommentsQuery : IRequest<CommentModel[]>
     {
         public PostId PostID { get; }
+        public MemberId CurrentUserID { get; }
 
-        public PostCommentsQuery(PostId postID)
+        public PostCommentsQuery(PostId postID, MemberId currentUserID)
         {
             PostID = postID;
+            CurrentUserID = currentUserID;
         }
     }
 
@@ -42,6 +44,10 @@ namespace InstaLike.Web.Posts
 
             using (var tx = _session.BeginTransaction())
             {
+                var postQuery = _session.QueryOver<Post>()
+                    .Where(p => p.ID == request.PostID)
+                    .FutureValue();
+
                 Comment commentEntity = null!;
                 Member commentAuthor = null!;
                 var commentsQuery = _session.QueryOver(() => commentEntity)
@@ -51,12 +57,27 @@ namespace InstaLike.Web.Posts
                     .ThenBy(() => commentEntity.ID).Asc
                     .SelectInto(() => new CommentModel
                     {
+                        CommentID = commentEntity.ID,
+                        PostID = commentEntity.Post.ID,
+                        AuthorID = commentEntity.AuthorID,
                         AuthorNickName = commentAuthor.Nickname,
                         Text = commentEntity.Text,
                         CommentDate = commentEntity.CommentDate
-                    });
+                    })
+                    .Future<CommentModel>();
 
-                result = (await commentsQuery.ListAsync<CommentModel>(cancellationToken)).ToArray();
+                var post = await postQuery.GetValueAsync(cancellationToken);
+                if (post is null)
+                {
+                    return [];
+                }
+
+                result = commentsQuery.ToArray();
+                foreach (var comment in result)
+                {
+                    comment.CanBeEditedByCurrentUser = post.CanCommentBeEditedBy(request.CurrentUserID, comment.AuthorID);
+                    comment.CanBeDeletedByCurrentUser = post.CanCommentBeDeletedBy(request.CurrentUserID, comment.AuthorID);
+                }
             }
 
             return result;

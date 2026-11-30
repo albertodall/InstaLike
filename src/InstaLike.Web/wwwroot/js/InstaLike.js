@@ -98,9 +98,6 @@ $(document).on('submit', '.form_comment', function (e) {
     var form = $(this),
         postId = form.find('#PostID').val(),
         comment = form.find('#comment'),
-        postComments = form.parent().find('.post-comments'),
-        showAllComments = form.parent().find('.show-all-comments'),
-        authorComment = form.parent().find('.post-author-comment'),
         commentText = comment.val();
 
     if (!commentText) {
@@ -108,17 +105,91 @@ $(document).on('submit', '.form_comment', function (e) {
     }
 
     $.post("/Post/PublishComment", { PostID: postId, CommentText: commentText }, function (response) {
-        postComments.remove();
-        showAllComments.remove();
-
-        // Updates markup
-        $(response).insertAfter(authorComment);
+        showComments(form.parent(), response);
 
         // Cleanup comment text box
         comment.val('');
+    });
+});
 
-        highlightHashtagsAndNicknames();
-        showDatesInLocalTime();
+// Replaces the comments of a post, keeping them all shown if they were
+function showComments(post, commentsMarkup) {
+    const wereAllShown = post.find('.show-all-comments').attr('aria-expanded') === 'true';
+
+    post.find('.post-comments, .show-all-comments').remove();
+    $(commentsMarkup).insertAfter(post.find('.post-author-comment'));
+
+    if (wereAllShown) {
+        post.find('.show-all-comments').trigger('click');
+    }
+
+    highlightHashtagsAndNicknames();
+    showDatesInLocalTime();
+}
+
+function showCommentError(comment, response, fallbackMessage) {
+    comment.find('.comment-error').remove();
+    $('<span class="comment-error"></span>')
+        .text(response.responseText || fallbackMessage)
+        .appendTo(comment);
+}
+
+// Turns a comment into a text box to edit it
+$(document).on('click', '.comment-edit-button', function () {
+    const comment = $(this).closest('li');
+    const text = comment.children('p');
+    const input = $('<input type="text" name="CommentText" maxlength="500" />').val(text.text().trim());
+    const form = $('<form class="form_edit_comment"></form>')
+        .append(input)
+        .append('<button type="submit">Save</button>')
+        .append('<button type="button" class="comment-edit-cancel">Cancel</button>');
+
+    comment.children('.comment-actions').hide();
+    text.hide().after(form);
+    input.trigger('focus');
+});
+
+$(document).on('click', '.comment-edit-cancel', function () {
+    const comment = $(this).closest('li');
+
+    comment.children('.form_edit_comment, .comment-error').remove();
+    comment.children('p, .comment-actions').show();
+});
+
+$(document).on('submit', '.form_edit_comment', function (e) {
+    e.preventDefault();
+
+    const comment = $(this).closest('li');
+    const post = comment.closest('.post-comments').parent();
+    const commentText = $(this).find('input[name="CommentText"]').val();
+
+    $.post('/Post/EditComment', {
+        PostID: comment.data('post-id'),
+        CommentID: comment.data('comment-id'),
+        CommentText: commentText
+    }, function (response) {
+        showComments(post, response);
+    }).fail(function (response) {
+        showCommentError(comment, response, 'The comment could not be saved.');
+    });
+});
+
+// Asks for a confirmation, then deletes a comment
+$(document).on('click', '.comment-delete-button', function () {
+    if (!confirm('Delete this comment?')) {
+        return;
+    }
+
+    const comment = $(this).closest('li');
+    const post = comment.closest('.post-comments').parent();
+
+    $.post('/Post/DeleteComment', {
+        PostID: comment.data('post-id'),
+        CommentID: comment.data('comment-id')
+    }, function (response) {
+        showComments(post, response);
+    }).fail(function (response) {
+        showCommentError(comment, response, 'The comment could not be deleted.');
     });
 });
 

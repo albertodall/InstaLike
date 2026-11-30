@@ -76,6 +76,9 @@ namespace InstaLike.Web.Posts
                     .ThenBy(() => commentEntity.ID).Asc
                     .SelectInto(() => new CommentModel
                     {
+                        CommentID = commentEntity.ID,
+                        PostID = commentEntity.Post.ID,
+                        AuthorID = commentEntity.AuthorID,
                         Text = commentEntity.Text,
                         CommentDate = commentEntity.CommentDate,
                         AuthorNickName = commentAuthor.Nickname
@@ -122,6 +125,11 @@ namespace InstaLike.Web.Posts
                 model.PostDate = post.PostDate;
                 model.Text = post.Text;
                 model.Comments = postCommentsQuery.ToArray();
+                foreach (var comment in model.Comments)
+                {
+                    comment.CanBeEditedByCurrentUser = post.CanCommentBeEditedBy(request.CurrentUserID, comment.AuthorID);
+                    comment.CanBeDeletedByCurrentUser = post.CanCommentBeDeletedBy(request.CurrentUserID, comment.AuthorID);
+                }
                 model.LikesCount = await postLikesCountQuery.GetValueAsync(cancellationToken);
                 model.IsLikedByCurrentUser = await isLikedByCurrentUserQuery.GetValueAsync(cancellationToken) > 0;
                 model.CanBeLikedByCurrentUser = post.CanBeLikedBy(request.CurrentUserID);

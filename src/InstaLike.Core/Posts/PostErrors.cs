@@ -1,3 +1,4 @@
+using System;
 using InstaLike.Core.SharedKernel;
 
 namespace InstaLike.Core.Posts
@@ -24,6 +25,15 @@ namespace InstaLike.Core.Posts
 
         public static readonly Error TextTooLong =
             Error.Validation("PostText.TooLong", $"Text for a post should not be longer than {PostText.PostTextMaxLength} chars");
+
+        public static Error CommentNotFound(Guid commentID) =>
+            Error.NotFound("Comment.NotFound", $"Comment {commentID} does not exist.");
+
+        public static readonly Error CommentEditNotAllowed =
+            Error.Forbidden("Comment.EditNotAllowed", "You're not allowed to edit this comment.");
+
+        public static readonly Error CommentDeleteNotAllowed =
+            Error.Forbidden("Comment.DeleteNotAllowed", "You're not allowed to delete this comment.");
 
         public static readonly Error CommentTextEmpty =
             Error.Validation("CommentText.Empty", "Text for a comment should not be empty.");

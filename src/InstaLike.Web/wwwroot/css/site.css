@@ -164,7 +164,8 @@ textarea {
        .post-likes button, .show-all-comments,
        .alerts button, .autotag-button,
        .user-profile-info a, .user-profile-info button,
-       :is(.form_reg, .form_login, .form_post, .form_comment, .form_edit) button[type=submit]) {
+       :is(.form_reg, .form_login, .form_post, .form_comment, .form_edit) button[type=submit],
+       .form_edit_comment button) {
     box-sizing: border-box;
     height: 36px;
     line-height: 34px;
@@ -183,7 +184,7 @@ textarea {
                .post-likes button, .show-all-comments,
                .alerts button, .autotag-button,
                .user-profile-info a, .user-profile-info button,
-               .form_comment button[type=submit]):hover {
+               .form_comment button[type=submit], .form_edit_comment button):hover {
             background-color: var(--color-bubble);
         }
     }
@@ -192,7 +193,8 @@ textarea {
            .post-likes button, .show-all-comments,
            .alerts button, .autotag-button,
            .user-profile-info a, .user-profile-info button,
-           :is(.form_reg, .form_login, .form_post, .form_comment, .form_edit) button[type=submit]):active {
+           :is(.form_reg, .form_login, .form_post, .form_comment, .form_edit) button[type=submit],
+           .form_edit_comment button):active {
         border-color: var(--color-brand);
         transform: translateY(1px);
     }
@@ -201,7 +203,7 @@ textarea {
            .post-likes button, .show-all-comments,
            .alerts button, .autotag-button,
            .user-profile-info a, .user-profile-info button,
-           :is(.form_reg, .form_login, .form_post, .form_comment, .form_edit) button[type=submit])::before {
+           :is(.form_reg, .form_login, .form_post, .form_comment, .form_edit, .form_edit_comment) button[type=submit])::before {
         content: "";
         position: absolute;
         top: 50%;
@@ -442,6 +444,78 @@ textarea {
     .post-comments span {
         font-size: 12px;
         opacity: 0.6;
+    }
+
+.post-comments li:has(.comment-actions) {
+    padding-right: 60px;
+}
+
+.post-comments .comment-actions {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    display: flex;
+    gap: 10px;
+}
+
+    .post-comments .comment-actions button {
+        width: 16px;
+        height: 16px;
+        padding: 0;
+        border: 0;
+        cursor: pointer;
+        background-color: black;
+        mask: var(--icon) center / contain no-repeat;
+        opacity: 0.4;
+    }
+
+        .post-comments .comment-actions button:hover,
+        .post-comments .comment-actions button:focus-visible {
+            opacity: 1;
+        }
+
+    .post-comments .comment-edit-button {
+        --icon: url(../lib/fontawesome/svgs/regular/pen-to-square.svg);
+    }
+
+    .post-comments .comment-delete-button {
+        --icon: url(../lib/fontawesome/svgs/solid/trash-can.svg);
+    }
+
+        .post-comments .comment-delete-button:hover,
+        .post-comments .comment-delete-button:focus-visible {
+            background-color: var(--color-error);
+        }
+
+    .post-comments .comment-error {
+        display: block;
+        padding-top: 5px;
+        color: var(--color-error);
+        font-style: italic;
+        opacity: 1;
+    }
+
+.form_edit_comment {
+    display: flex;
+    gap: 10px;
+    margin: 10px 0 5px 0;
+}
+
+    .form_edit_comment input[type=text] {
+        flex: 1;
+        max-width: none;
+    }
+
+    .form_edit_comment button {
+        flex: none;
+    }
+
+    .form_edit_comment button[type=submit] {
+        --icon: url(../lib/fontawesome/svgs/regular/floppy-disk.svg);
+    }
+
+    .form_edit_comment button[type=button] {
+        padding: 0 10px;
     }
 
 .posts .post-comments li.comment-hidden {

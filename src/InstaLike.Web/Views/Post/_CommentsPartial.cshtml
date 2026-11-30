@@ -13,10 +13,23 @@
         @for (var i = 0; i < comments.Count; i++)
         {
             var comment = comments[i];
-            <li class="@(i >= visibleComments ? "comment-hidden" : null)">
+            <li class="@(i >= visibleComments ? "comment-hidden" : null)" data-post-id="@comment.PostID" data-comment-id="@comment.CommentID">
                 <strong>
                     <a class="comment-author-nickname" asp-action="Profile" asp-controller="Member" asp-route-id="@comment.AuthorNickName">@comment.AuthorNickName</a>
                 </strong>
+                @if (comment.CanBeEditedByCurrentUser || comment.CanBeDeletedByCurrentUser)
+                {
+                    <div class="comment-actions">
+                        @if (comment.CanBeEditedByCurrentUser)
+                        {
+                            <button type="button" class="comment-edit-button" title="Edit comment" aria-label="Edit comment"></button>
+                        }
+                        @if (comment.CanBeDeletedByCurrentUser)
+                        {
+                            <button type="button" class="comment-delete-button" title="Delete comment" aria-label="Delete comment"></button>
+                        }
+                    </div>
+                }
                 <p>
                     &nbsp;@comment.Text
                 </p>
