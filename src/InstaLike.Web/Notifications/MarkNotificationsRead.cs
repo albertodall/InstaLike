@@ -5,8 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using InstaLike.Core.Notifications;
 using InstaLike.Core.SharedKernel;
-using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using Serilog;
@@ -25,7 +24,7 @@ namespace InstaLike.Web.Notifications
         }
     }
 
-    internal sealed class MarkNotificationsReadCommandHandler : IRequestHandler<MarkNotificationsReadCommand, int>
+    internal sealed class MarkNotificationsReadCommandHandler : ICommandHandler<MarkNotificationsReadCommand, int>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -36,18 +35,18 @@ namespace InstaLike.Web.Notifications
             _logger = logger.ForContext<MarkNotificationsReadCommand>();
         }
 
-        public async Task<int> Handle(MarkNotificationsReadCommand request, CancellationToken cancellationToken)
+        public async ValueTask<int> HandleAsync(MarkNotificationsReadCommand command, CancellationToken cancellationToken)
         {
-            if (request.NotificationIDs.Count == 0)
+            if (command.NotificationIDs.Count == 0)
             {
                 return 0;
             }
 
             var unreadNotifications = await _session.QueryOver<Notification>()
-                .Where(n => n.RecipientID == request.RecipientID)
+                .Where(n => n.RecipientID == command.RecipientID)
                     .AndNot(n => n.HasBeenReadByRecipient)
                     .AndRestrictionOn(n => n.ID)
-                        .IsIn([.. request.NotificationIDs.Select(NotificationId.From)])
+                        .IsIn([.. command.NotificationIDs.Select(NotificationId.From)])
                 .ListAsync(cancellationToken);
 
             foreach (var notification in unreadNotifications)
@@ -58,7 +57,7 @@ namespace InstaLike.Web.Notifications
             if (unreadNotifications.Count > 0)
             {
                 _logger.Information("Member {MemberID} marked {ReadNotifications} notifications as read.",
-                    request.RecipientID,
+                    command.RecipientID,
                     unreadNotifications.Count);
             }
 

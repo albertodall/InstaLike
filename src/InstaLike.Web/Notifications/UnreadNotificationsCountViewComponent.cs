@@ -1,7 +1,7 @@
 ﻿using System.Threading.Tasks;
 using InstaLike.Web.Extensions;
-using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Mocha.Mediator;
 
 namespace InstaLike.Web.Notifications
 {
@@ -17,7 +17,7 @@ namespace InstaLike.Web.Notifications
         public async Task<IViewComponentResult> InvokeAsync()
         {
             var query = new UnreadNotificationsQuery(UserClaimsPrincipal.GetMemberID());
-            var count = await _dispatcher.Send(query);
+            var count = await _dispatcher.QueryAsync(query);
 
             return View(count);
         }

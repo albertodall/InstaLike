@@ -2,8 +2,7 @@
 using System.Threading.Tasks;
 using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
-using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
@@ -26,7 +25,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    internal sealed class LikePostCommandHandler : IRequestHandler<LikePostCommand, Result>
+    internal sealed class LikePostCommandHandler : ICommandHandler<LikePostCommand, Result>
     {
         private static readonly Error PostNotFound = Error.NotFound("Post.NotFound", "This post does not exist.");
         private static readonly Error LikeNotSaved = Error.Failure("Like.NotSaved", "Your like could not be saved. Please try again.");
@@ -40,17 +39,17 @@ namespace InstaLike.Web.Posts
             _logger = logger;
         }
 
-        public async Task<Result> Handle(LikePostCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result> HandleAsync(LikePostCommand command, CancellationToken cancellationToken)
         {
             var logger = _logger.ForContext<LikePostCommand>();
 
-            var post = await _session.GetAsync<Post>(request.PostID, cancellationToken);
+            var post = await _session.GetAsync<Post>(command.PostID, cancellationToken);
             if (post is null)
             {
                 return Result.Failure(PostNotFound);
             }
 
-            var like = post.LikeBy(request.UserID);
+            var like = post.LikeBy(command.UserID);
             if (like.IsFailure)
             {
                 return like;
@@ -63,14 +62,14 @@ namespace InstaLike.Web.Posts
             catch (ADOException ex)
             {
                 logger.Error("Failed to put a 'Like' on post {PostID} by user {UserID}. Error message: {ErrorMessage}",
-                    request.PostID,
-                    request.UserID,
+                    command.PostID,
+                    command.UserID,
                     ex.Message);
 
                 return Result.Failure(LikeNotSaved);
             }
 
-            logger.Information("User {UserID} put a 'Like' on post {PostID}", request.UserID, request.PostID);
+            logger.Information("User {UserID} put a 'Like' on post {PostID}", command.UserID, command.PostID);
 
             return Result.Ok();
         }

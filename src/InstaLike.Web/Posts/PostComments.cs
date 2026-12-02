@@ -5,7 +5,7 @@ using InstaLike.Core.Membership;
 using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using NHibernate.SqlCommand;
@@ -13,7 +13,7 @@ using Serilog;
 
 namespace InstaLike.Web.Posts
 {
-    public sealed class PostCommentsQuery : IRequest<CommentModel[]>
+    public sealed class PostCommentsQuery : IQuery<CommentModel[]>
     {
         public PostId PostID { get; }
         public MemberId CurrentUserID { get; }
@@ -25,7 +25,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    internal sealed class PostCommentsQueryHandler : IRequestHandler<PostCommentsQuery, CommentModel[]>
+    internal sealed class PostCommentsQueryHandler : IQueryHandler<PostCommentsQuery, CommentModel[]>
     {
         private readonly IStatelessSession _session;
         private readonly ILogger _logger;
@@ -36,23 +36,23 @@ namespace InstaLike.Web.Posts
             _logger = logger;
         }
 
-        public async Task<CommentModel[]> Handle(PostCommentsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<CommentModel[]> HandleAsync(PostCommentsQuery query, CancellationToken cancellationToken)
         {
             CommentModel[] result;
 
-            _logger.Debug("Reading comments list for post {PostID} with parameters {@Request}", request.PostID, request);
+            _logger.Debug("Reading comments list for post {PostID} with parameters {@Query}", query.PostID, query);
 
             using (var tx = _session.BeginTransaction())
             {
                 var postQuery = _session.QueryOver<Post>()
-                    .Where(p => p.ID == request.PostID)
+                    .Where(p => p.ID == query.PostID)
                     .FutureValue();
 
                 Comment commentEntity = null!;
                 Member commentAuthor = null!;
                 var commentsQuery = _session.QueryOver(() => commentEntity)
                     .JoinEntityAlias(() => commentAuthor, Restrictions.EqProperty(Projections.Property(() => commentAuthor.ID), Projections.Property(() => commentEntity.AuthorID)), JoinType.InnerJoin)
-                    .Where(() => commentEntity.Post.ID == request.PostID)
+                    .Where(() => commentEntity.Post.ID == query.PostID)
                     .OrderBy(() => commentEntity.CommentDate).Asc
                     .ThenBy(() => commentEntity.ID).Asc
                     .SelectInto(() => new CommentModel
@@ -75,8 +75,8 @@ namespace InstaLike.Web.Posts
                 result = commentsQuery.ToArray();
                 foreach (var comment in result)
                 {
-                    comment.CanBeEditedByCurrentUser = post.CanCommentBeEditedBy(request.CurrentUserID, comment.AuthorID);
-                    comment.CanBeDeletedByCurrentUser = post.CanCommentBeDeletedBy(request.CurrentUserID, comment.AuthorID);
+                    comment.CanBeEditedByCurrentUser = post.CanCommentBeEditedBy(query.CurrentUserID, comment.AuthorID);
+                    comment.CanBeDeletedByCurrentUser = post.CanCommentBeDeletedBy(query.CurrentUserID, comment.AuthorID);
                 }
             }
 

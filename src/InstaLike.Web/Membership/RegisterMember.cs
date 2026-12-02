@@ -6,7 +6,7 @@ using InstaLike.Core.Membership;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
 using InstaLike.Web.Media;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using Serilog;
@@ -71,7 +71,7 @@ namespace InstaLike.Web.Membership
         }
     }
 
-    internal sealed class RegisterMemberCommandHandler : IRequestHandler<RegisterMemberCommand, Result<MemberId>>
+    internal sealed class RegisterMemberCommandHandler : ICommandHandler<RegisterMemberCommand, Result<MemberId>>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -84,18 +84,18 @@ namespace InstaLike.Web.Membership
             _pictureStore = pictureStore;
         }
 
-        public async Task<Result<MemberId>> Handle(RegisterMemberCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<MemberId>> HandleAsync(RegisterMemberCommand command, CancellationToken cancellationToken)
         {
-            var nicknameValidationResult = Nickname.Create(request.Nickname);
-            var eMailValidationResult = Email.Create(request.Email);
-            var passwordValidationResult = Password.Create(request.Password);
-            var fullNameValidationResult = FullName.Create(request.Name, request.Surname);
+            var nicknameValidationResult = Nickname.Create(command.Nickname);
+            var eMailValidationResult = Email.Create(command.Email);
+            var passwordValidationResult = Password.Create(command.Password);
+            var fullNameValidationResult = FullName.Create(command.Name, command.Surname);
 
             var validationResult = Result.Combine(nicknameValidationResult, eMailValidationResult, passwordValidationResult, fullNameValidationResult);
             if (validationResult.IsFailure)
             {
                 _logger.Warning("Error during registration of member {Nickname}: Error message: {ErrorMessage}",
-                    request.Nickname,
+                    command.Nickname,
                     validationResult.Error.Description);
                 return Result.Failure<MemberId>(validationResult.Error);
             }
@@ -104,7 +104,7 @@ namespace InstaLike.Web.Membership
             if (usernameValidationResult.IsFailure)
             {
                 _logger.Warning("Error during registration of member {Nickname}: Error message: {ErrorMessage}",
-                    request.Nickname,
+                    command.Nickname,
                     usernameValidationResult.Error.Description);
                 return Result.Failure<MemberId>(usernameValidationResult.Error);
             }
@@ -113,7 +113,7 @@ namespace InstaLike.Web.Membership
             if (availabilityResult.IsFailure)
             {
                 _logger.Warning("Error during registration of member {Nickname}: Error message: {ErrorMessage}",
-                    request.Nickname,
+                    command.Nickname,
                     availabilityResult.Error.Description);
                 return Result.Failure<MemberId>(availabilityResult.Error);
             }
@@ -121,14 +121,14 @@ namespace InstaLike.Web.Membership
             var memberToRegister = Member.Register(
                 nicknameValidationResult.Value,
                 fullNameValidationResult.Value,
-                request.Biography,
+                command.Biography,
                 usernameValidationResult.Value,
                 passwordValidationResult.Value,
                 eMailValidationResult.Value);
 
-            if (request.ProfilePicture is { Length: > 0 })
+            if (command.ProfilePicture is { Length: > 0 })
             {
-                var profilePicture = await _pictureStore.SaveAsync(PictureContainers.Profiles, request.ProfilePicture, cancellationToken);
+                var profilePicture = await _pictureStore.SaveAsync(PictureContainers.Profiles, command.ProfilePicture, cancellationToken);
                 memberToRegister.SetProfilePicture(profilePicture);
             }
 
@@ -140,14 +140,14 @@ namespace InstaLike.Web.Membership
             catch (ADOException ex)
             {
                 _logger.Error("Error during registration of member {Nickname}. Error message: {ErrorMessage}",
-                    request.Nickname,
+                    command.Nickname,
                     ex.Message);
 
                 return Result.Failure<MemberId>(DataErrors.SaveFailed(ex.Message));
             }
 
             _logger.Information("Member [{Nickname}({MemberID})] has just registered.",
-                request.Nickname,
+                command.Nickname,
                 memberToRegister.ID);
 
             return Result.Ok(memberToRegister.ID);

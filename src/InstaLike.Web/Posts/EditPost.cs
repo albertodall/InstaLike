@@ -5,8 +5,8 @@ using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
 using InstaLike.Web.Media;
-using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
@@ -25,7 +25,7 @@ namespace InstaLike.Web.Posts
         public Microsoft.AspNetCore.Http.IFormFile? PictureFile { get; set; }
     }
 
-    public sealed class EditPostQuery : IRequest<Result<EditPostModel>>
+    public sealed class EditPostQuery : IQuery<Result<EditPostModel>>
     {
         public PostId PostID { get; }
 
@@ -38,7 +38,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    internal sealed class EditPostQueryHandler : IRequestHandler<EditPostQuery, Result<EditPostModel>>
+    internal sealed class EditPostQueryHandler : IQueryHandler<EditPostQuery, Result<EditPostModel>>
     {
         private readonly IStatelessSession _session;
         private readonly ILogger _logger;
@@ -49,19 +49,19 @@ namespace InstaLike.Web.Posts
             _logger = logger.ForContext<EditPostQuery>();
         }
 
-        public async Task<Result<EditPostModel>> Handle(EditPostQuery request, CancellationToken cancellationToken)
+        public async ValueTask<Result<EditPostModel>> HandleAsync(EditPostQuery query, CancellationToken cancellationToken)
         {
-            _logger.Debug("User {UserID} requested to edit post {PostID} with parameters {@Request}", request.CurrentUserID, request.PostID, request);
+            _logger.Debug("User {UserID} requested to edit post {PostID} with parameters {@Query}", query.CurrentUserID, query.PostID, query);
 
             using (_session.BeginTransaction())
             {
-                var post = await _session.GetAsync<Post>(request.PostID, cancellationToken);
+                var post = await _session.GetAsync<Post>(query.PostID, cancellationToken);
                 if (post is null)
                 {
-                    return Result.Failure<EditPostModel>(PostErrors.NotFound(request.PostID));
+                    return Result.Failure<EditPostModel>(PostErrors.NotFound(query.PostID));
                 }
 
-                if (!post.CanBeEditedBy(request.CurrentUserID))
+                if (!post.CanBeEditedBy(query.CurrentUserID))
                 {
                     return Result.Failure<EditPostModel>(PostErrors.EditNotAllowed);
                 }
@@ -92,7 +92,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    internal sealed class EditPostCommandHandler : IRequestHandler<EditPostCommand, Result<PostId>>
+    internal sealed class EditPostCommandHandler : ICommandHandler<EditPostCommand, Result<PostId>>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -105,38 +105,38 @@ namespace InstaLike.Web.Posts
             _pictureStore = pictureStore;
         }
 
-        public async Task<Result<PostId>> Handle(EditPostCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<PostId>> HandleAsync(EditPostCommand command, CancellationToken cancellationToken)
         {
-            if (request.NewPictureRawBytes is { Length: 0 })
+            if (command.NewPictureRawBytes is { Length: 0 })
             {
                 return Result.Failure<PostId>(PostErrors.PictureMissing);
             }
 
-            var text = PostText.Create(request.Text);
+            var text = PostText.Create(command.Text);
             if (text.IsFailure)
             {
                 return Result.Failure<PostId>(text.Error);
             }
 
-            var postToEdit = await _session.GetAsync<Post>(request.PostID, cancellationToken);
+            var postToEdit = await _session.GetAsync<Post>(command.PostID, cancellationToken);
 
             if (postToEdit is null)
             {
-                return Result.Failure<PostId>(PostErrors.NotFound(request.PostID));
+                return Result.Failure<PostId>(PostErrors.NotFound(command.PostID));
             }
 
-            if (!postToEdit.CanBeEditedBy(request.UserID))
+            if (!postToEdit.CanBeEditedBy(command.UserID))
             {
                 _logger.Warning("User {UserID} tried to edit post {PostID} but was not allowed to.",
-                    request.UserID,
-                    request.PostID);
+                    command.UserID,
+                    command.PostID);
                 return Result.Failure<PostId>(PostErrors.EditNotAllowed);
             }
 
             postToEdit.UpdateText(text.Value);
-            if (request.NewPictureRawBytes is not null)
+            if (command.NewPictureRawBytes is not null)
             {
-                var uploadedPicture = await _pictureStore.SaveAsync(PictureContainers.Posts, request.NewPictureRawBytes, cancellationToken);
+                var uploadedPicture = await _pictureStore.SaveAsync(PictureContainers.Posts, command.NewPictureRawBytes, cancellationToken);
                 postToEdit.UpdatePicture(uploadedPicture);
             }
 
@@ -147,14 +147,14 @@ namespace InstaLike.Web.Posts
             catch (ADOException ex)
             {
                 _logger.Error("Failed to edit post {PostID} for user {UserID}. Error message: {ErrorMessage}",
-                    request.PostID,
-                    request.UserID,
+                    command.PostID,
+                    command.UserID,
                     ex.Message);
 
                 return Result.Failure<PostId>(DataErrors.SaveFailed(ex.Message));
             }
 
-            _logger.Information("User {UserID} edited post {PostID}.", request.UserID, request.PostID);
+            _logger.Information("User {UserID} edited post {PostID}.", command.UserID, command.PostID);
 
             return Result.Ok(postToEdit.ID);
         }

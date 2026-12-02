@@ -4,13 +4,13 @@ using System.Threading.Tasks;
 using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Media;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
 namespace InstaLike.Web.Posts
 {
-    public sealed class SuggestPictureTagsQuery : IRequest<Result<string[]>>
+    public sealed class SuggestPictureTagsQuery : IQuery<Result<string[]>>
     {
         public MemberId CurrentUserID { get; }
         public PostId? PostID { get; }
@@ -24,7 +24,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    internal sealed class SuggestPictureTagsQueryHandler : IRequestHandler<SuggestPictureTagsQuery, Result<string[]>>
+    internal sealed class SuggestPictureTagsQueryHandler : IQueryHandler<SuggestPictureTagsQuery, Result<string[]>>
     {
         private readonly IStatelessSession _session;
         private readonly IPictureStore _pictureStore;
@@ -39,18 +39,18 @@ namespace InstaLike.Web.Posts
             _logger = logger.ForContext<SuggestPictureTagsQuery>();
         }
 
-        public async Task<Result<string[]>> Handle(SuggestPictureTagsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<Result<string[]>> HandleAsync(SuggestPictureTagsQuery query, CancellationToken cancellationToken)
         {
             // A newly chosen picture takes precedence: it is the one the post is about to show.
-            if (request.NewPictureRawBytes is not null)
+            if (query.NewPictureRawBytes is not null)
             {
-                return await SuggestTagsForNewPicture(request.NewPictureRawBytes);
+                return await SuggestTagsForNewPicture(query.NewPictureRawBytes);
             }
 
             // Without a new picture, the edit page asks for the tags of the picture already stored with the post.
-            if (request.PostID is not null)
+            if (query.PostID is not null)
             {
-                return await SuggestTagsForPictureOfPost(request.PostID, request.CurrentUserID, cancellationToken);
+                return await SuggestTagsForPictureOfPost(query.PostID, query.CurrentUserID, cancellationToken);
             }
 
             return Result.Failure<string[]>(PostErrors.PictureMissing);

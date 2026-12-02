@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using InstaLike.Web.Extensions;
-using MediatR;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Mocha.Mediator;
 
 namespace InstaLike.Web.Accounts
 {
@@ -37,7 +37,7 @@ namespace InstaLike.Web.Accounts
         {
             if (ModelState.IsValid)
             {
-                var authenticationResult = await _dispatcher.Send(new LogInCommand(model.Username, model.Password));
+                var authenticationResult = await _dispatcher.SendAsync(new LogInCommand(model.Username, model.Password));
                 if (authenticationResult.IsFailure)
                 {
                     ModelState.AddModelErrors(authenticationResult.Error);
@@ -60,7 +60,7 @@ namespace InstaLike.Web.Accounts
         public async Task<IActionResult> Logout()
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-            await _dispatcher.Send(new LogOutCommand(User.GetAccountID()));
+            await _dispatcher.SendAsync(new LogOutCommand(User.GetAccountID()));
 
             return RedirectToAction("Index", "Home");
         }
@@ -72,7 +72,7 @@ namespace InstaLike.Web.Accounts
 
         public async Task<IActionResult> Settings()
         {
-            var email = await _dispatcher.Send(new AccountEmailQuery(User.GetAccountID()));
+            var email = await _dispatcher.QueryAsync(new AccountEmailQuery(User.GetAccountID()));
             var model = new AccountSettingsModel()
             {
                 ChangeEmail = new ChangeEmailModel() { Email = email }
@@ -86,7 +86,7 @@ namespace InstaLike.Web.Accounts
         {
             if (ModelState.IsValid)
             {
-                var result = await _dispatcher.Send(new ChangeEmailCommand(User.GetAccountID(), changeEmail.Email));
+                var result = await _dispatcher.SendAsync(new ChangeEmailCommand(User.GetAccountID(), changeEmail.Email));
                 if (result.IsSuccess)
                 {
                     TempData["SettingsMessage"] = "Your e-mail address has been changed.";
@@ -102,10 +102,10 @@ namespace InstaLike.Web.Accounts
         [HttpPost]
         public async Task<IActionResult> ChangePassword([Bind(Prefix = nameof(AccountSettingsModel.ChangePassword))] ChangePasswordModel changePassword)
         {
-            var email = await _dispatcher.Send(new AccountEmailQuery(User.GetAccountID()));
+            var email = await _dispatcher.QueryAsync(new AccountEmailQuery(User.GetAccountID()));
             if (ModelState.IsValid)
             {
-                var result = await _dispatcher.Send(new ChangePasswordCommand(User.GetAccountID(), changePassword.CurrentPassword, changePassword.NewPassword));
+                var result = await _dispatcher.SendAsync(new ChangePasswordCommand(User.GetAccountID(), changePassword.CurrentPassword, changePassword.NewPassword));
                 if (result.IsSuccess)
                 {
                     var currentLogin = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);

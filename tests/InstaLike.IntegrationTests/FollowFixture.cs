@@ -144,7 +144,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenSession())
             {
                 var handler = new TestMediatorBuilder(session, Infrastructure.PictureStore).Build();
-                (await handler.Send(new FollowCommand(user.ID, user.Nickname), TestContext.Current.CancellationToken)).IsSuccess.Should().BeFalse();
+                (await handler.SendAsync(new FollowCommand(user.ID, user.Nickname), TestContext.Current.CancellationToken)).IsSuccess.Should().BeFalse();
                 (await CountFollowsAsync(session, user.ID, user.ID)).Should().Be(0);
             }
         }
@@ -168,7 +168,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new FollowersQueryHandler(session, Log.Logger);
-                result = await sut.Handle(followersQuery, TestContext.Current.CancellationToken);
+                result = await sut.HandleAsync(followersQuery, TestContext.Current.CancellationToken);
             }
 
             result.Should().ContainSingle().Which.Nickname.Should().Be(followerUser.Nickname);
@@ -193,7 +193,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new FollowingQueryHandler(session, Log.Logger);
-                result = await sut.Handle(followingQuery, TestContext.Current.CancellationToken);
+                result = await sut.HandleAsync(followingQuery, TestContext.Current.CancellationToken);
             }
 
             result.Should().ContainSingle().Which.Nickname.Should().Be(followedUser.Nickname);

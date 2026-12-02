@@ -1,5 +1,5 @@
 ﻿using System.Threading.Tasks;
-using MediatR;
+using Mocha.Mediator;
 using Xunit;
 
 namespace InstaLike.IntegrationTests
@@ -22,12 +22,12 @@ namespace InstaLike.IntegrationTests
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
         /// <summary>
-        /// Sends the request in a session of its own, like a single request.
+        /// Sends the command in a session of its own, like a single request.
         /// </summary>
-        protected async Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
+        protected async Task<TResponse> SendAsync<TResponse>(ICommand<TResponse> command)
         {
             using var session = Infrastructure.OpenSession();
-            return await new TestMediatorBuilder(session, Infrastructure.PictureStore).Build().Send(request, TestContext.Current.CancellationToken);
+            return await new TestMediatorBuilder(session, Infrastructure.PictureStore).Build().SendAsync(command, TestContext.Current.CancellationToken);
         }
     }
 }

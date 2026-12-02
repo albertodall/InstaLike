@@ -2,8 +2,7 @@
 using System.Threading.Tasks;
 using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
-using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
@@ -21,7 +20,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    internal sealed class DeletePostCommandHandler : IRequestHandler<DeletePostCommand, Result>
+    internal sealed class DeletePostCommandHandler : ICommandHandler<DeletePostCommand, Result>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -32,20 +31,20 @@ namespace InstaLike.Web.Posts
             _logger = logger.ForContext<DeletePostCommand>();
         }
 
-        public async Task<Result> Handle(DeletePostCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result> HandleAsync(DeletePostCommand command, CancellationToken cancellationToken)
         {
-            var postToDelete = await _session.GetAsync<Post>(request.PostID, cancellationToken);
+            var postToDelete = await _session.GetAsync<Post>(command.PostID, cancellationToken);
             if (postToDelete is null)
             {
-                return Result.Failure(PostErrors.NotFound(request.PostID));
+                return Result.Failure(PostErrors.NotFound(command.PostID));
             }
 
-            var deletion = postToDelete.DeleteBy(request.UserID);
+            var deletion = postToDelete.DeleteBy(command.UserID);
             if (deletion.IsFailure)
             {
                 _logger.Warning("User {UserID} tried to delete post {PostID} but was not allowed to.",
-                    request.UserID,
-                    request.PostID);
+                    command.UserID,
+                    command.PostID);
                 return deletion;
             }
 
@@ -53,7 +52,7 @@ namespace InstaLike.Web.Posts
             // have removed the rows of other contexts that reference the post.
             await _session.DeleteAsync(postToDelete, cancellationToken);
 
-            _logger.Information("User {UserID} deleted post {PostID}.", request.UserID, request.PostID);
+            _logger.Information("User {UserID} deleted post {PostID}.", command.UserID, command.PostID);
 
             return Result.Ok();
         }

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using InstaLike.Core.SharedKernel;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 
 namespace InstaLike.Web.Data
@@ -59,7 +59,7 @@ namespace InstaLike.Web.Data
 
                 foreach (var domainEvent in domainEvents)
                 {
-                    await _publisher.Publish(domainEvent, cancellationToken);
+                    await _publisher.PublishAsync(domainEvent, cancellationToken);
                 }
 
                 await _session.FlushAsync(cancellationToken);

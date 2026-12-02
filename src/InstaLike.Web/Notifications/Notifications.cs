@@ -7,7 +7,7 @@ using InstaLike.Core.Membership;
 using InstaLike.Core.Notifications;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using NHibernate.SqlCommand;
@@ -25,7 +25,7 @@ namespace InstaLike.Web.Notifications
         public DateTimeOffset NotificationDate { get; set; }
     }
 
-    public sealed class NotificationsQuery : IRequest<NotificationModel[]>
+    public sealed class NotificationsQuery : IQuery<NotificationModel[]>
     {
         public MemberId UserID { get; }
         public bool IncludeReadNotifications { get; }
@@ -37,7 +37,7 @@ namespace InstaLike.Web.Notifications
         }
     }
 
-    internal sealed class NotificationsQueryHandler : IRequestHandler<NotificationsQuery, NotificationModel[]>
+    internal sealed class NotificationsQueryHandler : IQueryHandler<NotificationsQuery, NotificationModel[]>
     {
         private readonly IStatelessSession _session;
         private readonly ILogger _logger;
@@ -48,11 +48,11 @@ namespace InstaLike.Web.Notifications
             _logger = logger.ForContext<NotificationsQuery>();
         }
 
-        public async Task<NotificationModel[]> Handle(NotificationsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<NotificationModel[]> HandleAsync(NotificationsQuery query, CancellationToken cancellationToken)
         {
             NotificationModel[] notifications;
 
-            _logger.Debug("Reading notifications for user {UserID} with parameters: {@Request}", request.UserID, request);
+            _logger.Debug("Reading notifications for user {UserID} with parameters: {@Query}", query.UserID, query);
 
             using (var tx = _session.BeginTransaction())
             {
@@ -65,9 +65,9 @@ namespace InstaLike.Web.Notifications
                             Projections.Property(() => sender.ID),
                             Projections.Property(() => notification.SenderID)),
                         JoinType.InnerJoin)
-                    .Where(() => notification.RecipientID == request.UserID);
+                    .Where(() => notification.RecipientID == query.UserID);
 
-                if (!request.IncludeReadNotifications)
+                if (!query.IncludeReadNotifications)
                 {
                     notificationsQuery.And(() => !notification.HasBeenReadByRecipient);
                 }

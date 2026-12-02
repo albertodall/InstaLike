@@ -1,10 +1,10 @@
 ﻿using System.Threading.Tasks;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Extensions;
-using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Mocha.Mediator;
 
 namespace InstaLike.Web.Posts
 {
@@ -31,7 +31,7 @@ namespace InstaLike.Web.Posts
             if (ModelState.IsValid)
             {
                 var command = new PublishPostCommand(User.GetMemberID(), newPost.Text, await newPost.PictureFile!.ToByteArrayAsync());
-                var commandResult = await _dispatcher.Send(command);
+                var commandResult = await _dispatcher.SendAsync(command);
                 if (commandResult.IsSuccess)
                 {
                     return RedirectToAction("Index", "Home");
@@ -46,7 +46,7 @@ namespace InstaLike.Web.Posts
         public async Task<IActionResult> Detail(PostId id)
         {
             var postQuery = new PostDetailQuery(id, User.GetMemberID());
-            var queryResult = await _dispatcher.Send(postQuery);
+            var queryResult = await _dispatcher.QueryAsync(postQuery);
 
             return queryResult.IsSuccess ? View(queryResult.Value) : NotFound();
         }
@@ -54,7 +54,7 @@ namespace InstaLike.Web.Posts
         public async Task<IActionResult> Edit(PostId id)
         {
             var editPostQuery = new EditPostQuery(id, User.GetMemberID());
-            var queryResult = await _dispatcher.Send(editPostQuery);
+            var queryResult = await _dispatcher.QueryAsync(editPostQuery);
 
             if (queryResult.IsSuccess)
             {
@@ -71,7 +71,7 @@ namespace InstaLike.Web.Posts
             {
                 var newPictureRawBytes = editedPost.PictureFile is null ? null : await editedPost.PictureFile.ToByteArrayAsync();
                 var command = new EditPostCommand(User.GetMemberID(), editedPost.PostID, editedPost.Text, newPictureRawBytes);
-                var commandResult = await _dispatcher.Send(command);
+                var commandResult = await _dispatcher.SendAsync(command);
                 if (commandResult.IsSuccess)
                 {
                     return RedirectToAction("Index", "Home");
@@ -102,7 +102,7 @@ namespace InstaLike.Web.Posts
             }
 
             var command = new DeletePostCommand(User.GetMemberID(), id);
-            var commandResult = await _dispatcher.Send(command);
+            var commandResult = await _dispatcher.SendAsync(command);
             if (commandResult.IsSuccess)
             {
                 return RedirectToAction("Index", "Home");
@@ -120,7 +120,7 @@ namespace InstaLike.Web.Posts
             }
 
             var command = new PublishCommentCommand(newComment.PostID, newComment.CommentText, User.GetMemberID());
-            await _dispatcher.Send(command);
+            await _dispatcher.SendAsync(command);
 
             return await GetPostComments(newComment.PostID);
         }
@@ -135,7 +135,7 @@ namespace InstaLike.Web.Posts
             }
 
             var command = new EditCommentCommand(User.GetMemberID(), editedComment.PostID, editedComment.CommentID, editedComment.CommentText);
-            var commandResult = await _dispatcher.Send(command);
+            var commandResult = await _dispatcher.SendAsync(command);
 
             return commandResult.IsSuccess ?
                 await GetPostComments(editedComment.PostID) :
@@ -151,7 +151,7 @@ namespace InstaLike.Web.Posts
             }
 
             var command = new DeleteCommentCommand(User.GetMemberID(), deletedComment.PostID, deletedComment.CommentID);
-            var commandResult = await _dispatcher.Send(command);
+            var commandResult = await _dispatcher.SendAsync(command);
 
             return commandResult.IsSuccess ?
                 await GetPostComments(deletedComment.PostID) :
@@ -167,7 +167,7 @@ namespace InstaLike.Web.Posts
             }
 
             var command = new LikePostCommand(like.PostID, User.GetMemberID());
-            var commandResult = await _dispatcher.Send(command);
+            var commandResult = await _dispatcher.SendAsync(command);
 
             return commandResult.IsSuccess ? Ok() : BadRequest(commandResult.Error.Description);
         }
@@ -181,7 +181,7 @@ namespace InstaLike.Web.Posts
             }
 
             var command = new DislikePostCommand(like.PostID, User.GetMemberID());
-            var commandResult = await _dispatcher.Send(command);
+            var commandResult = await _dispatcher.SendAsync(command);
 
             return commandResult.IsSuccess ? Ok() : BadRequest(commandResult.Error.Description);
         }
@@ -191,7 +191,7 @@ namespace InstaLike.Web.Posts
         {
             var newPictureRawBytes = pictureFile is null ? null : await pictureFile.ToByteArrayAsync();
             var query = new SuggestPictureTagsQuery(User.GetMemberID(), postID, newPictureRawBytes);
-            var queryResult = await _dispatcher.Send(query);
+            var queryResult = await _dispatcher.QueryAsync(query);
 
             return queryResult.IsSuccess ? Ok(queryResult.Value) : BadRequest(queryResult.Error.Description);
         }
@@ -199,7 +199,7 @@ namespace InstaLike.Web.Posts
         private async Task<IActionResult> GetPostComments(PostId postID)
         {
             var commentsQuery = new PostCommentsQuery(postID, User.GetMemberID());
-            var comments = await _dispatcher.Send(commentsQuery);
+            var comments = await _dispatcher.QueryAsync(commentsQuery);
 
             return PartialView("_CommentsPartial", comments);
         }

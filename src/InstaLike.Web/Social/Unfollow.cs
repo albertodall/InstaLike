@@ -3,8 +3,7 @@ using System.Threading.Tasks;
 using InstaLike.Core.Membership;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Core.Social;
-using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using Serilog;
@@ -23,7 +22,7 @@ namespace InstaLike.Web.Social
         }
     }
 
-    internal sealed class UnfollowCommandHandler : IRequestHandler<UnfollowCommand, Result>
+    internal sealed class UnfollowCommandHandler : ICommandHandler<UnfollowCommand, Result>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -34,24 +33,24 @@ namespace InstaLike.Web.Social
             _logger = logger.ForContext<UnfollowCommand>();
         }
 
-        public async Task<Result> Handle(UnfollowCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result> HandleAsync(UnfollowCommand command, CancellationToken cancellationToken)
         {
             var unfollowedID = await _session.QueryOver<Member>()
-                .Where(Restrictions.Eq("Nickname", request.UnfollowedNickname))
+                .Where(Restrictions.Eq("Nickname", command.UnfollowedNickname))
                 .Select(u => u.ID)
                 .SingleOrDefaultAsync<MemberId?>(cancellationToken);
             if (unfollowedID is null)
             {
-                return Result.Failure(MemberErrors.NotFound(request.UnfollowedNickname));
+                return Result.Failure(MemberErrors.NotFound(command.UnfollowedNickname));
             }
 
-            var follower = await _session.GetAsync<Follower>(request.FollowerID, cancellationToken);
+            var follower = await _session.GetAsync<Follower>(command.FollowerID, cancellationToken);
             var result = follower?.Unfollow(unfollowedID) ?? Result.Failure(FollowerErrors.NotFollowing);
             if (result.IsFailure)
             {
                 _logger.Warning("Member {MemberID} could not unfollow [{UnfollowedNickname}({UnfollowedMemberID})]: {Error}",
-                    request.FollowerID,
-                    request.UnfollowedNickname,
+                    command.FollowerID,
+                    command.UnfollowedNickname,
                     unfollowedID,
                     result.Error.Description);
 
@@ -59,8 +58,8 @@ namespace InstaLike.Web.Social
             }
 
             _logger.Information("Member {MemberID} stopped following [{UnfollowedNickname}({UnfollowedMemberID})]",
-                request.FollowerID,
-                request.UnfollowedNickname,
+                command.FollowerID,
+                command.UnfollowedNickname,
                 unfollowedID);
 
             return Result.Ok();

@@ -1,4 +1,4 @@
-﻿using MediatR;
+﻿using Mocha.Mediator;
 
 namespace InstaLike.Core.SharedKernel
 {

@@ -1,7 +1,7 @@
 ﻿using System.Threading;
 using System.Threading.Tasks;
 using InstaLike.Core.Accounts;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 
 namespace InstaLike.Web.Accounts
@@ -12,7 +12,7 @@ namespace InstaLike.Web.Accounts
         public ChangePasswordModel ChangePassword { get; set; } = new();
     }
 
-    public sealed class AccountEmailQuery : IRequest<string>
+    public sealed class AccountEmailQuery : IQuery<string>
     {
         public AccountId AccountID { get; }
 
@@ -22,7 +22,7 @@ namespace InstaLike.Web.Accounts
         }
     }
 
-    internal sealed class AccountEmailQueryHandler : IRequestHandler<AccountEmailQuery, string>
+    internal sealed class AccountEmailQueryHandler : IQueryHandler<AccountEmailQuery, string>
     {
         private readonly IStatelessSession _session;
 
@@ -31,12 +31,12 @@ namespace InstaLike.Web.Accounts
             _session = session;
         }
 
-        public async Task<string> Handle(AccountEmailQuery request, CancellationToken cancellationToken)
+        public async ValueTask<string> HandleAsync(AccountEmailQuery query, CancellationToken cancellationToken)
         {
             using var tx = _session.BeginTransaction();
 
             var email = await _session.QueryOver<Account>()
-                .Where(a => a.ID == request.AccountID)
+                .Where(a => a.ID == query.AccountID)
                 .Select(a => a.Email)
                 .SingleOrDefaultAsync<string>(cancellationToken);
 

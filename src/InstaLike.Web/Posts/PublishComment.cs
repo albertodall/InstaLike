@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
@@ -30,7 +30,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    internal sealed class PublishCommentCommandHandler : IRequestHandler<PublishCommentCommand, Result<Guid>>
+    internal sealed class PublishCommentCommandHandler : ICommandHandler<PublishCommentCommand, Result<Guid>>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -41,21 +41,21 @@ namespace InstaLike.Web.Posts
             _logger = logger.ForContext<PublishCommentCommand>();
         }
 
-        public async Task<Result<Guid>> Handle(PublishCommentCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<Guid>> HandleAsync(PublishCommentCommand command, CancellationToken cancellationToken)
         {
-            var text = CommentText.Create(request.Text);
+            var text = CommentText.Create(command.Text);
             if (text.IsFailure)
             {
                 return Result.Failure<Guid>(text.Error);
             }
 
-            var post = await _session.GetAsync<Post>(request.PostID, cancellationToken);
+            var post = await _session.GetAsync<Post>(command.PostID, cancellationToken);
             if (post is null)
             {
-                return Result.Failure<Guid>(PostErrors.NotFound(request.PostID));
+                return Result.Failure<Guid>(PostErrors.NotFound(command.PostID));
             }
 
-            var comment = post.CommentBy(request.UserID, text.Value);
+            var comment = post.CommentBy(command.UserID, text.Value);
             try
             {
                 await _session.FlushAsync(cancellationToken);
@@ -63,14 +63,14 @@ namespace InstaLike.Web.Posts
             catch (ADOException ex)
             {
                 _logger.Error("Failed to save comment to post {PostID} written by user {UserID}. Error message: {ErrorMessage}",
-                    request.PostID,
-                    request.UserID,
+                    command.PostID,
+                    command.UserID,
                     ex.Message);
 
                 return Result.Failure<Guid>(DataErrors.SaveFailed(ex.Message));
             }
 
-            _logger.Information("User {UserID} wrote a new comment to post {PostID}", request.UserID, request.PostID);
+            _logger.Information("User {UserID} wrote a new comment to post {PostID}", command.UserID, command.PostID);
 
             return Result.Ok(comment.ID);
         }

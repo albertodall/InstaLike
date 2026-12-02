@@ -7,7 +7,7 @@ using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Core.Social;
 using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using NHibernate.SqlCommand;
@@ -22,7 +22,7 @@ namespace InstaLike.Web.Posts
         public bool HasOlderPosts { get; set; }
     }
 
-    public sealed class TimelineQuery : IRequest<TimelineModel>
+    public sealed class TimelineQuery : IQuery<TimelineModel>
     {
         public MemberId UserID { get; }
         public int NumberOfPosts { get; }
@@ -34,7 +34,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    public sealed class OlderTimelinePostsQuery : IRequest<TimelineModel>
+    public sealed class OlderTimelinePostsQuery : IQuery<TimelineModel>
     {
         public MemberId UserID { get; }
         public PostId LastPostShownID { get; }
@@ -48,7 +48,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    public sealed class TimelineQueryHandler : TimelineQueryHandlerBase, IRequestHandler<TimelineQuery, TimelineModel>
+    public sealed class TimelineQueryHandler : TimelineQueryHandlerBase, IQueryHandler<TimelineQuery, TimelineModel>
     {
         private readonly ILogger _logger;
 
@@ -58,15 +58,15 @@ namespace InstaLike.Web.Posts
             _logger = logger.ForContext<TimelineQuery>();
         }
 
-        public Task<TimelineModel> Handle(TimelineQuery request, CancellationToken cancellationToken)
+        public async ValueTask<TimelineModel> HandleAsync(TimelineQuery query, CancellationToken cancellationToken)
         {
-            _logger.Debug("Fetching timeline for user {UserID} with parameters {@Request}.", request.UserID, request);
+            _logger.Debug("Fetching timeline for user {UserID} with parameters {@Query}.", query.UserID, query);
 
-            return ReadTimeline(request.UserID, null, request.NumberOfPosts, cancellationToken);
+            return await ReadTimeline(query.UserID, null, query.NumberOfPosts, cancellationToken);
         }
     }
 
-    public sealed class OlderTimelinePostsQueryHandler : TimelineQueryHandlerBase, IRequestHandler<OlderTimelinePostsQuery, TimelineModel>
+    public sealed class OlderTimelinePostsQueryHandler : TimelineQueryHandlerBase, IQueryHandler<OlderTimelinePostsQuery, TimelineModel>
     {
         private readonly ILogger _logger;
 
@@ -76,11 +76,11 @@ namespace InstaLike.Web.Posts
             _logger = logger.ForContext<OlderTimelinePostsQuery>();
         }
 
-        public Task<TimelineModel> Handle(OlderTimelinePostsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<TimelineModel> HandleAsync(OlderTimelinePostsQuery query, CancellationToken cancellationToken)
         {
-            _logger.Debug("Fetching older timeline posts for user {UserID} with parameters {@Request}.", request.UserID, request);
+            _logger.Debug("Fetching older timeline posts for user {UserID} with parameters {@Query}.", query.UserID, query);
 
-            return ReadTimeline(request.UserID, request.LastPostShownID, request.NumberOfPosts, cancellationToken);
+            return await ReadTimeline(query.UserID, query.LastPostShownID, query.NumberOfPosts, cancellationToken);
         }
     }
 

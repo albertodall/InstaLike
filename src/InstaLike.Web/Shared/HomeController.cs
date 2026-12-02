@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Extensions;
 using InstaLike.Web.Posts;
-using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Mocha.Mediator;
 
 namespace InstaLike.Web.Shared
 {
@@ -23,7 +23,7 @@ namespace InstaLike.Web.Shared
         public async Task<IActionResult> Index()
         {
             var query = new TimelineQuery(User.GetMemberID(), PostsPerBatch);
-            var model = await _dispatcher.Send(query);
+            var model = await _dispatcher.QueryAsync(query);
 
             return View(model);
         }
@@ -36,7 +36,7 @@ namespace InstaLike.Web.Shared
             }
 
             var query = new OlderTimelinePostsQuery(User.GetMemberID(), id, PostsPerBatch);
-            var model = await _dispatcher.Send(query);
+            var model = await _dispatcher.QueryAsync(query);
 
             return PartialView("_TimelinePostsPartial", model);
         }

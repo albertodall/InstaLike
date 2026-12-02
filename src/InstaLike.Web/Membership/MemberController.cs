@@ -1,10 +1,10 @@
 ﻿using System.Threading.Tasks;
 using InstaLike.Web.Extensions;
 using InstaLike.Web.Social;
-using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Mocha.Mediator;
 
 namespace InstaLike.Web.Membership
 {
@@ -40,7 +40,7 @@ namespace InstaLike.Web.Membership
                     newMember.Biography,
                     profilePictureFile is null ? null : await profilePictureFile.ToByteArrayAsync());
 
-                var processCommandResult = await _dispatcher.Send(command);
+                var processCommandResult = await _dispatcher.SendAsync(command);
                 if (processCommandResult.IsSuccess)
                 {
                     return RedirectToAction("Index", "Home");
@@ -54,7 +54,7 @@ namespace InstaLike.Web.Membership
 
         public async Task<IActionResult> MyProfile()
         {
-            var nickname = await _dispatcher.Send(new MemberNicknameQuery(User.GetMemberID()));
+            var nickname = await _dispatcher.QueryAsync(new MemberNicknameQuery(User.GetMemberID()));
 
             return RedirectToAction(nameof(Profile), new { id = nickname });
         }
@@ -62,7 +62,7 @@ namespace InstaLike.Web.Membership
         public async Task<IActionResult> Profile(string id)
         {
             var query = new MemberProfileQuery(User.GetMemberID(), id, MaxThumbnailsInMemberProfile);
-            var queryResult = await _dispatcher.Send(query);
+            var queryResult = await _dispatcher.QueryAsync(query);
             if (queryResult.IsSuccess)
             {
                 return View(queryResult.Value);
@@ -74,7 +74,7 @@ namespace InstaLike.Web.Membership
         public async Task<IActionResult> Edit()
         {
             var query = new EditMemberProfileQuery(User.GetMemberID());
-            var model = await _dispatcher.Send(query);
+            var model = await _dispatcher.QueryAsync(query);
 
             return View(model);
         }
@@ -92,7 +92,7 @@ namespace InstaLike.Web.Membership
                     memberDetails.Bio,
                     profilePictureFile is null ? null : await profilePictureFile.ToByteArrayAsync());
 
-                var processCommandResult = await _dispatcher.Send(command);
+                var processCommandResult = await _dispatcher.SendAsync(command);
                 if (processCommandResult.IsSuccess)
                 {
                     return RedirectToAction(nameof(Edit));
@@ -108,7 +108,7 @@ namespace InstaLike.Web.Membership
         {
             ViewBag.Message = $"Members following {id}";
             var query = new FollowersQuery(id);
-            var followersList = await _dispatcher.Send(query);
+            var followersList = await _dispatcher.QueryAsync(query);
 
             return PartialView("_UserListPartial", followersList);
         }
@@ -117,7 +117,7 @@ namespace InstaLike.Web.Membership
         {
             ViewBag.Message = $"Members followed by {id}";
             var query = new FollowingQuery(id);
-            var followedList = await _dispatcher.Send(query);
+            var followedList = await _dispatcher.QueryAsync(query);
 
             return PartialView("_UserListPartial", followedList);
         }
@@ -126,7 +126,7 @@ namespace InstaLike.Web.Membership
         public async Task<IActionResult> Follow(string id)
         {
             var command = new FollowCommand(User.GetMemberID(), id);
-            var processCommandResult = await _dispatcher.Send(command);
+            var processCommandResult = await _dispatcher.SendAsync(command);
 
             if (processCommandResult.IsSuccess)
             {
@@ -140,7 +140,7 @@ namespace InstaLike.Web.Membership
         public async Task<IActionResult> Unfollow(string id)
         {
             var command = new UnfollowCommand(User.GetMemberID(), id);
-            var processCommandResult = await _dispatcher.Send(command);
+            var processCommandResult = await _dispatcher.SendAsync(command);
 
             if (processCommandResult.IsSuccess)
             {

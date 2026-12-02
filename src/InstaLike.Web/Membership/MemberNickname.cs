@@ -2,7 +2,7 @@
 using System.Threading.Tasks;
 using InstaLike.Core.Membership;
 using InstaLike.Core.SharedKernel;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 
 namespace InstaLike.Web.Membership
@@ -12,7 +12,7 @@ namespace InstaLike.Web.Membership
     /// to its nickname URL. The nickname is not kept in the authentication cookie
     /// because the member can change it while logged in.
     /// </summary>
-    public sealed class MemberNicknameQuery : IRequest<string>
+    public sealed class MemberNicknameQuery : IQuery<string>
     {
         public MemberId MemberID { get; }
 
@@ -22,7 +22,7 @@ namespace InstaLike.Web.Membership
         }
     }
 
-    internal sealed class MemberNicknameQueryHandler : IRequestHandler<MemberNicknameQuery, string>
+    internal sealed class MemberNicknameQueryHandler : IQueryHandler<MemberNicknameQuery, string>
     {
         private readonly IStatelessSession _session;
 
@@ -31,12 +31,12 @@ namespace InstaLike.Web.Membership
             _session = session;
         }
 
-        public async Task<string> Handle(MemberNicknameQuery request, CancellationToken cancellationToken)
+        public async ValueTask<string> HandleAsync(MemberNicknameQuery query, CancellationToken cancellationToken)
         {
             using var tx = _session.BeginTransaction();
 
             var nickname = await _session.QueryOver<Member>()
-                .Where(m => m.ID == request.MemberID)
+                .Where(m => m.ID == query.MemberID)
                 .Select(m => m.Nickname)
                 .SingleOrDefaultAsync<string>(cancellationToken);
 

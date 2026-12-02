@@ -6,8 +6,8 @@ using InstaLike.Core.Membership;
 using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
-using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using NHibernate.SqlCommand;
@@ -31,7 +31,7 @@ namespace InstaLike.Web.Posts
         public bool CanBeEditedByCurrentUser { get; set; }
     }
 
-    public sealed class PostDetailQuery : IRequest<Result<PostDetailModel>>
+    public sealed class PostDetailQuery : IQuery<Result<PostDetailModel>>
     {
         public PostId PostID { get; }
         public MemberId CurrentUserID { get; }
@@ -43,7 +43,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    internal sealed class PostDetailQueryHandler : IRequestHandler<PostDetailQuery, Result<PostDetailModel>>
+    internal sealed class PostDetailQueryHandler : IQueryHandler<PostDetailQuery, Result<PostDetailModel>>
     {
         private readonly IStatelessSession _session;
         private readonly ILogger _logger;
@@ -54,15 +54,15 @@ namespace InstaLike.Web.Posts
             _logger = logger.ForContext<PostDetailQuery>();
         }
 
-        public async Task<Result<PostDetailModel>> Handle(PostDetailQuery request, CancellationToken cancellationToken)
+        public async ValueTask<Result<PostDetailModel>> HandleAsync(PostDetailQuery query, CancellationToken cancellationToken)
         {
-            _logger.Debug("Reading details for post {PostID} with parameters {@Request}", request.PostID, request);
+            _logger.Debug("Reading details for post {PostID} with parameters {@Query}", query.PostID, query);
 
             using (var tx = _session.BeginTransaction())
             {
                 // Total likes for this post
                 var postLikesCountQuery = _session.QueryOver<Like>()
-                    .Where(l => l.Post.ID == request.PostID)
+                    .Where(l => l.Post.ID == query.PostID)
                     .ToRowCountQuery()
                     .FutureValue<int>();
 
@@ -71,7 +71,7 @@ namespace InstaLike.Web.Posts
                 Member commentAuthor = null!;
                 var postCommentsQuery = _session.QueryOver(() => commentEntity)
                     .JoinEntityAlias(() => commentAuthor, Restrictions.EqProperty(Projections.Property(() => commentAuthor.ID), Projections.Property(() => commentEntity.AuthorID)), JoinType.InnerJoin)
-                    .Where(() => commentEntity.Post.ID == request.PostID)
+                    .Where(() => commentEntity.Post.ID == query.PostID)
                     .OrderBy(() => commentEntity.CommentDate).Asc
                     .ThenBy(() => commentEntity.ID).Asc
                     .SelectInto(() => new CommentModel
@@ -87,14 +87,14 @@ namespace InstaLike.Web.Posts
 
                 // Is this post liked by the current user?
                 var isLikedByCurrentUserQuery = _session.QueryOver<Like>()
-                    .Where(l => l.Post.ID == request.PostID)
-                        .And(l => l.MemberID == request.CurrentUserID)
+                    .Where(l => l.Post.ID == query.PostID)
+                        .And(l => l.MemberID == query.CurrentUserID)
                     .ToRowCountQuery()
                     .FutureValue<int>();
 
                 // Post to show
                 var postQuery = _session.QueryOver<Post>()
-                    .Where(p => p.ID == request.PostID)
+                    .Where(p => p.ID == query.PostID)
                     .FutureValue();
 
                 Post postEntity = null!;
@@ -105,7 +105,7 @@ namespace InstaLike.Web.Posts
                             Projections.Property(() => postAuthor.ID),
                             Projections.Property(() => postEntity.AuthorID)),
                         JoinType.InnerJoin)
-                    .Where(() => postEntity.ID == request.PostID)
+                    .Where(() => postEntity.ID == query.PostID)
                     .SelectInto(() => new PostDetailModel
                     {
                         PostID = postEntity.ID,
@@ -117,7 +117,7 @@ namespace InstaLike.Web.Posts
                 var post = await postQuery.GetValueAsync(cancellationToken);
                 if (post is null)
                 {
-                    return Result.Failure<PostDetailModel>(PostErrors.NotFound(request.PostID));
+                    return Result.Failure<PostDetailModel>(PostErrors.NotFound(query.PostID));
                 }
 
                 var model = await postModelQuery.GetValueAsync(cancellationToken);
@@ -127,13 +127,13 @@ namespace InstaLike.Web.Posts
                 model.Comments = postCommentsQuery.ToArray();
                 foreach (var comment in model.Comments)
                 {
-                    comment.CanBeEditedByCurrentUser = post.CanCommentBeEditedBy(request.CurrentUserID, comment.AuthorID);
-                    comment.CanBeDeletedByCurrentUser = post.CanCommentBeDeletedBy(request.CurrentUserID, comment.AuthorID);
+                    comment.CanBeEditedByCurrentUser = post.CanCommentBeEditedBy(query.CurrentUserID, comment.AuthorID);
+                    comment.CanBeDeletedByCurrentUser = post.CanCommentBeDeletedBy(query.CurrentUserID, comment.AuthorID);
                 }
                 model.LikesCount = await postLikesCountQuery.GetValueAsync(cancellationToken);
                 model.IsLikedByCurrentUser = await isLikedByCurrentUserQuery.GetValueAsync(cancellationToken) > 0;
-                model.CanBeLikedByCurrentUser = post.CanBeLikedBy(request.CurrentUserID);
-                model.CanBeEditedByCurrentUser = post.CanBeEditedBy(request.CurrentUserID);
+                model.CanBeLikedByCurrentUser = post.CanBeLikedBy(query.CurrentUserID);
+                model.CanBeEditedByCurrentUser = post.CanBeEditedBy(query.CurrentUserID);
 
                 return Result.Ok(model);
             }

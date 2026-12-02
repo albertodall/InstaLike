@@ -2,7 +2,7 @@
 using System.Threading.Tasks;
 using InstaLike.Core.Notifications;
 using InstaLike.Core.Social;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 
 namespace InstaLike.Web.Notifications
@@ -16,9 +16,9 @@ namespace InstaLike.Web.Notifications
             _session = session;
         }
 
-        public Task Handle(MemberFollowedEvent notification, CancellationToken cancellationToken)
+        public async ValueTask HandleAsync(MemberFollowedEvent notification, CancellationToken cancellationToken)
         {
-            return _session.SaveAsync(
+            await _session.SaveAsync(
                 Notification.Followed(
                     notification.FollowerID,
                     notification.FollowedID),
