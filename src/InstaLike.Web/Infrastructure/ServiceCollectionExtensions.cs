@@ -68,6 +68,7 @@ namespace InstaLike.Web.Infrastructure
         {
             services.AddMediator()
                 .AddMessaging()
+                .AddInstrumentation()
                 .Use(UnitOfWorkMiddleware.Create());
             services.AddScoped<UnitOfWork>();
 
@@ -138,7 +139,8 @@ namespace InstaLike.Web.Infrastructure
                 .WithTracing(tracing => tracing
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
-                    .AddSqlClientInstrumentation())
+                    .AddSqlClientInstrumentation()
+                    .AddSource("Mocha.Mediator"))
                 .WithMetrics(metrics => metrics
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
