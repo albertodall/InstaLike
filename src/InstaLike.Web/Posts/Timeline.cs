@@ -48,14 +48,13 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    public sealed class TimelineQueryHandler : IRequestHandler<TimelineQuery, TimelineModel>, IRequestHandler<OlderTimelinePostsQuery, TimelineModel>
+    public sealed class TimelineQueryHandler : TimelineQueryHandlerBase, IRequestHandler<TimelineQuery, TimelineModel>
     {
-        private readonly IStatelessSession _session;
         private readonly ILogger _logger;
 
         public TimelineQueryHandler(IStatelessSession session, ILogger logger)
+            : base(session)
         {
-            _session = session;
             _logger = logger.ForContext<TimelineQuery>();
         }
 
@@ -65,6 +64,17 @@ namespace InstaLike.Web.Posts
 
             return ReadTimeline(request.UserID, null, request.NumberOfPosts, cancellationToken);
         }
+    }
+
+    public sealed class OlderTimelinePostsQueryHandler : TimelineQueryHandlerBase, IRequestHandler<OlderTimelinePostsQuery, TimelineModel>
+    {
+        private readonly ILogger _logger;
+
+        public OlderTimelinePostsQueryHandler(IStatelessSession session, ILogger logger)
+            : base(session)
+        {
+            _logger = logger.ForContext<OlderTimelinePostsQuery>();
+        }
 
         public Task<TimelineModel> Handle(OlderTimelinePostsQuery request, CancellationToken cancellationToken)
         {
@@ -72,8 +82,18 @@ namespace InstaLike.Web.Posts
 
             return ReadTimeline(request.UserID, request.LastPostShownID, request.NumberOfPosts, cancellationToken);
         }
+    }
 
-        private async Task<TimelineModel> ReadTimeline(MemberId userID, PostId? lastPostShownID, int numberOfPosts, CancellationToken cancellationToken)
+    public abstract class TimelineQueryHandlerBase
+    {
+        private readonly IStatelessSession _session;
+
+        protected TimelineQueryHandlerBase(IStatelessSession session)
+        {
+            _session = session;
+        }
+
+        protected async Task<TimelineModel> ReadTimeline(MemberId userID, PostId? lastPostShownID, int numberOfPosts, CancellationToken cancellationToken)
         {
             TimelineModel timeline;
 
