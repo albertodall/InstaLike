@@ -109,9 +109,7 @@ namespace InstaLike.Core.SharedKernel
         /// </remarks>
         private Type GetUnproxiedType()
         {
-            return GetType().Name.Contains("ProxyForFieldInterceptor")
-                ? GetType().BaseType!
-                : NHibernateProxyHelper.GetClassWithoutInitializingProxy(this);
+            return NHibernateProxyHelper.GetClassWithoutInitializingProxy(this);
         }
     }
 }
