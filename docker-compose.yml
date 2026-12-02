@@ -91,7 +91,7 @@ services:
   instalike.dashboard:
     container_name: instalike-dashboard
     logging: *default-logging
-    image: mcr.microsoft.com/dotnet/aspire-dashboard:13.6.4
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
     environment:
       DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
     ports:
