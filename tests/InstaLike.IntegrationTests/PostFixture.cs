@@ -992,42 +992,6 @@ namespace InstaLike.IntegrationTests
             }
         }
 
-        private async Task SaveAsync(params object[] entities)
-        {
-            using (var session = Infrastructure.OpenSession())
-            {
-                foreach (var entity in entities)
-                {
-                    await session.SaveAsync(entity, TestContext.Current.CancellationToken);
-                }
-
-                await session.FlushAsync(TestContext.Current.CancellationToken);
-            }
-        }
-
-        private async Task<string> CommentTextAsync(Guid commentID)
-        {
-            using (var session = Infrastructure.OpenSession())
-            {
-                var comment = await session.GetAsync<Comment>(commentID, TestContext.Current.CancellationToken);
-                if (comment is null)
-                {
-                    throw new InvalidOperationException($"Comment {commentID} does not exist.");
-                }
-
-                return comment.Text;
-            }
-        }
-
-        private async Task<CommentModel[]> ReadCommentsAsync(PostId postID, MemberId currentUserID)
-        {
-            using (var session = Infrastructure.OpenStatelessSession())
-            {
-                var sut = new PostCommentsQueryHandler(session, Log.Logger);
-                return await sut.Handle(new PostCommentsQuery(postID, currentUserID), TestContext.Current.CancellationToken);
-            }
-        }
-
         [Fact]
         public async Task A_New_Post_Should_Be_Stored_When_The_Session_Is_Flushed()
         {
@@ -1075,6 +1039,42 @@ namespace InstaLike.IntegrationTests
 
                 statements.Statements.Skip(statementsBeforeFlush).Should().HaveCount(2)
                     .And.OnlyContain(s => s.StartsWith("INSERT", StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        private async Task SaveAsync(params object[] entities)
+        {
+            using (var session = Infrastructure.OpenSession())
+            {
+                foreach (var entity in entities)
+                {
+                    await session.SaveAsync(entity, TestContext.Current.CancellationToken);
+                }
+
+                await session.FlushAsync(TestContext.Current.CancellationToken);
+            }
+        }
+
+        private async Task<string> CommentTextAsync(Guid commentID)
+        {
+            using (var session = Infrastructure.OpenSession())
+            {
+                var comment = await session.GetAsync<Comment>(commentID, TestContext.Current.CancellationToken);
+                if (comment is null)
+                {
+                    throw new InvalidOperationException($"Comment {commentID} does not exist.");
+                }
+
+                return comment.Text;
+            }
+        }
+
+        private async Task<CommentModel[]> ReadCommentsAsync(PostId postID, MemberId currentUserID)
+        {
+            using (var session = Infrastructure.OpenStatelessSession())
+            {
+                var sut = new PostCommentsQueryHandler(session, Log.Logger);
+                return await sut.Handle(new PostCommentsQuery(postID, currentUserID), TestContext.Current.CancellationToken);
             }
         }
 
