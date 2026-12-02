@@ -1126,13 +1126,15 @@ namespace InstaLike.IntegrationTests
             const int BatchSize = 2;
             var batches = new List<TimelineModel>
             {
-                await ReadWithTimelineHandler(sut => sut.Handle(new TimelineQuery(reader.ID, BatchSize), TestContext.Current.CancellationToken))
+                await ReadOnStatelessSession(session => new TimelineQueryHandler(session, Log.Logger)
+                    .Handle(new TimelineQuery(reader.ID, BatchSize), TestContext.Current.CancellationToken))
             };
 
             while (batches[^1].HasOlderPosts)
             {
                 var lastPostShownID = batches[^1].Posts[^1].PostID;
-                batches.Add(await ReadWithTimelineHandler(sut => sut.Handle(new OlderTimelinePostsQuery(reader.ID, lastPostShownID, BatchSize), TestContext.Current.CancellationToken)));
+                batches.Add(await ReadOnStatelessSession(session => new OlderTimelinePostsQueryHandler(session, Log.Logger)
+                    .Handle(new OlderTimelinePostsQuery(reader.ID, lastPostShownID, BatchSize), TestContext.Current.CancellationToken)));
             }
 
             return batches.ToArray();
@@ -1141,11 +1143,11 @@ namespace InstaLike.IntegrationTests
         /// <summary>
         /// Runs a timeline query on a new stateless session, as the application does.
         /// </summary>
-        private async Task<TimelineModel> ReadWithTimelineHandler(Func<TimelineQueryHandler, Task<TimelineModel>> read)
+        private async Task<TimelineModel> ReadOnStatelessSession(Func<IStatelessSession, Task<TimelineModel>> read)
         {
             using (var session = Infrastructure.OpenStatelessSession())
             {
-                return await read(new TimelineQueryHandler(session, Log.Logger));
+                return await read(session);
             }
         }
 
