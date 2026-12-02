@@ -2,8 +2,7 @@
 using System.Threading.Tasks;
 using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
-using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
@@ -21,7 +20,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    internal sealed class DislikePostCommandHandler : IRequestHandler<DislikePostCommand, Result>
+    internal sealed class DislikePostCommandHandler : ICommandHandler<DislikePostCommand, Result>
     {
         private static readonly Error PostNotFound = Error.NotFound("Post.NotFound", "This post does not exist.");
         private static readonly Error LikeNotRemoved = Error.Failure("Like.NotRemoved", "Your like could not be removed. Please try again.");
@@ -35,17 +34,17 @@ namespace InstaLike.Web.Posts
             _logger = logger;
         }
 
-        public async Task<Result> Handle(DislikePostCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result> HandleAsync(DislikePostCommand command, CancellationToken cancellationToken)
         {
             var logger = _logger.ForContext<DislikePostCommand>();
 
-            var post = await _session.GetAsync<Post>(request.PostID, cancellationToken);
+            var post = await _session.GetAsync<Post>(command.PostID, cancellationToken);
             if (post is null)
             {
                 return Result.Failure(PostNotFound);
             }
 
-            var dislike = post.DislikeBy(request.UserID);
+            var dislike = post.DislikeBy(command.UserID);
             if (dislike.IsFailure)
             {
                 return dislike;
@@ -58,14 +57,14 @@ namespace InstaLike.Web.Posts
             catch (ADOException ex)
             {
                 logger.Error("Failed to remove a 'Like' on post {PostID} by user {UserID}. Error message: {ErrorMessage}",
-                    request.PostID,
-                    request.UserID,
+                    command.PostID,
+                    command.UserID,
                     ex.Message);
 
                 return Result.Failure(LikeNotRemoved);
             }
 
-            logger.Information("User {UserID} removed a 'Like' on post {PostID}", request.UserID, request.PostID);
+            logger.Information("User {UserID} removed a 'Like' on post {PostID}", command.UserID, command.PostID);
 
             return Result.Ok();
         }

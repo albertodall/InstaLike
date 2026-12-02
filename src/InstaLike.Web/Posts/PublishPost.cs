@@ -5,8 +5,8 @@ using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
 using InstaLike.Web.Media;
-using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
@@ -36,7 +36,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    internal sealed class PublishPostCommandHandler : IRequestHandler<PublishPostCommand, Result<PostId>>
+    internal sealed class PublishPostCommandHandler : ICommandHandler<PublishPostCommand, Result<PostId>>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -49,22 +49,22 @@ namespace InstaLike.Web.Posts
             _pictureStore = pictureStore;
         }
 
-        public async Task<Result<PostId>> Handle(PublishPostCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<PostId>> HandleAsync(PublishPostCommand command, CancellationToken cancellationToken)
         {
-            if (request.PictureRawBytes is not { Length: > 0 })
+            if (command.PictureRawBytes is not { Length: > 0 })
             {
                 return Result.Failure<PostId>(PostErrors.PictureMissing);
             }
 
-            var text = PostText.Create(request.Text);
+            var text = PostText.Create(command.Text);
             if (text.IsFailure)
             {
                 return Result.Failure<PostId>(text.Error);
             }
 
-            var postPicture = await _pictureStore.SaveAsync(PictureContainers.Posts, request.PictureRawBytes, cancellationToken);
+            var postPicture = await _pictureStore.SaveAsync(PictureContainers.Posts, command.PictureRawBytes, cancellationToken);
 
-            var post = new Post(request.UserID, postPicture, text.Value);
+            var post = new Post(command.UserID, postPicture, text.Value);
             try
             {
                 await _session.SaveAsync(post, cancellationToken);
@@ -73,13 +73,13 @@ namespace InstaLike.Web.Posts
             catch (ADOException ex)
             {
                 _logger.Error("Failed to publish a post for user {UserID}. Error message: {ErrorMessage}",
-                    request.UserID,
+                    command.UserID,
                     ex.Message);
 
                 return Result.Failure<PostId>(DataErrors.SaveFailed(ex.Message));
             }
 
-            _logger.Information("User {UserID} has just shared post {PostID}.", request.UserID, post.ID);
+            _logger.Information("User {UserID} has just shared post {PostID}.", command.UserID, post.ID);
 
             return Result.Ok(post.ID);
         }

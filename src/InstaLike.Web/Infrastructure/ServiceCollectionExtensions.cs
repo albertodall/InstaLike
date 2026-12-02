@@ -16,6 +16,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Driver;
 using OpenAI;
@@ -25,6 +26,10 @@ using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+
+// Names the registration method Mocha's source generator creates for this assembly's handlers:
+// AddMessaging() instead of AddWeb(), derived from the assembly name otherwise.
+[assembly: MediatorModule("Messaging")]
 
 namespace InstaLike.Web.Infrastructure
 {
@@ -61,9 +66,9 @@ namespace InstaLike.Web.Infrastructure
 
         public static IServiceCollection ConfigureMediator(this IServiceCollection services)
         {
-            services.AddMediatR(cfg => cfg
-                .RegisterServicesFromAssembly(Assembly.GetExecutingAssembly())
-                .AddOpenBehavior(typeof(UnitOfWorkBehavior<,>)));
+            services.AddMediator()
+                .AddMessaging()
+                .Use(UnitOfWorkMiddleware.Create());
             services.AddScoped<UnitOfWork>();
 
             return services;

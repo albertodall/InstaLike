@@ -8,7 +8,7 @@ using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Core.Social;
 using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using Serilog;
@@ -37,7 +37,7 @@ namespace InstaLike.Web.Membership
         public PictureId? Picture { get; set; }
     }
 
-    public sealed class MemberProfileQuery : IRequest<Result<MemberProfileModel>>
+    public sealed class MemberProfileQuery : IQuery<Result<MemberProfileModel>>
     {
         public MemberId CurrentMemberID { get; }
         public string Nickname { get; }
@@ -51,7 +51,7 @@ namespace InstaLike.Web.Membership
         }
     }
 
-    internal sealed class MemberProfileQueryHandler : IRequestHandler<MemberProfileQuery, Result<MemberProfileModel>>
+    internal sealed class MemberProfileQueryHandler : IQueryHandler<MemberProfileQuery, Result<MemberProfileModel>>
     {
         private readonly IStatelessSession _session;
         private readonly ILogger _logger;
@@ -62,16 +62,16 @@ namespace InstaLike.Web.Membership
             _logger = logger.ForContext<MemberProfileModel>();
         }
 
-        public async Task<Result<MemberProfileModel>> Handle(MemberProfileQuery request, CancellationToken cancellationToken)
+        public async ValueTask<Result<MemberProfileModel>> HandleAsync(MemberProfileQuery query, CancellationToken cancellationToken)
         {
             MemberProfileModel profile;
 
-            _logger.Debug("Reading profile of member {MemberID} with parameters {@Request}.", request.CurrentMemberID, request);
+            _logger.Debug("Reading profile of member {MemberID} with parameters {@Query}.", query.CurrentMemberID, query);
 
             using (var tx = _session.BeginTransaction())
             {
                 var memberProfileQuery = _session.QueryOver<Member>()
-                    .Where(Restrictions.Eq("Nickname", request.Nickname))
+                    .Where(Restrictions.Eq("Nickname", query.Nickname))
                     .SelectInto(m => new MemberProfileModel
                     {
                         MemberID = m.ID,
@@ -86,7 +86,7 @@ namespace InstaLike.Web.Membership
                 profile = await memberProfileQuery.SingleOrDefaultAsync<MemberProfileModel>(cancellationToken);
                 if (profile is null)
                 {
-                    return Result.Failure<MemberProfileModel>(MemberErrors.NotFound(request.Nickname));
+                    return Result.Failure<MemberProfileModel>(MemberErrors.NotFound(query.Nickname));
                 }
 
                 // Number of posts published by this author. 
@@ -104,7 +104,7 @@ namespace InstaLike.Web.Membership
                         PostID = p.ID,
                         Picture = p.Picture
                     })
-                    .Take(request.NumberOfThumbnails)
+                    .Take(query.NumberOfThumbnails)
                     .Future<PostThumbnailModel>();
 
                 // Number of followers
@@ -122,7 +122,7 @@ namespace InstaLike.Web.Membership
                 // Is the current member following the selected member?
                 var isFollowedByCurrentMemberQuery = _session.QueryOver<Follow>()
                     .Where(f => f.FollowedID == profile.MemberID)
-                    .And(f => f.Follower.ID == request.CurrentMemberID)
+                    .And(f => f.Follower.ID == query.CurrentMemberID)
                     .ToRowCountQuery()
                     .FutureValue<int>();
 
@@ -130,7 +130,7 @@ namespace InstaLike.Web.Membership
                 profile.RecentPosts = (await thumbnailsQuery.GetEnumerableAsync(cancellationToken)).ToArray();
                 profile.NumberOfFollowers = await followersCountQuery.GetValueAsync(cancellationToken);
                 profile.NumberOfFollows = await followingCountQuery.GetValueAsync(cancellationToken);
-                profile.IsCurrentMemberProfile = profile.MemberID == request.CurrentMemberID;
+                profile.IsCurrentMemberProfile = profile.MemberID == query.CurrentMemberID;
 
                 profile.Following =
                     await isFollowedByCurrentMemberQuery.GetValueAsync(cancellationToken) == 1

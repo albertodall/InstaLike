@@ -2,7 +2,7 @@
 using System.Threading.Tasks;
 using InstaLike.Core.Accounts;
 using InstaLike.Core.Membership;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 
 namespace InstaLike.Web.Accounts
@@ -19,9 +19,9 @@ namespace InstaLike.Web.Accounts
             _session = session;
         }
 
-        public Task Handle(MemberRegisteredEvent notification, CancellationToken cancellationToken)
+        public async ValueTask HandleAsync(MemberRegisteredEvent notification, CancellationToken cancellationToken)
         {
-            return _session.SaveAsync(
+            await _session.SaveAsync(
                 Account.Create(
                     notification.MemberID,
                     notification.Username,

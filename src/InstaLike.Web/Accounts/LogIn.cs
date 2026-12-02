@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using InstaLike.Core.Accounts;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using Serilog;
@@ -45,7 +45,7 @@ namespace InstaLike.Web.Accounts
         }
     }
 
-    internal sealed class LogInCommandHandler : IRequestHandler<LogInCommand, Result<(Guid MemberID, Guid SecurityStamp)>>
+    internal sealed class LogInCommandHandler : ICommandHandler<LogInCommand, Result<(Guid MemberID, Guid SecurityStamp)>>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -56,21 +56,21 @@ namespace InstaLike.Web.Accounts
             _logger = logger.ForContext<LogInCommand>();
         }
 
-        public async Task<Result<(Guid MemberID, Guid SecurityStamp)>> Handle(LogInCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<(Guid MemberID, Guid SecurityStamp)>> HandleAsync(LogInCommand command, CancellationToken cancellationToken)
         {
             var account = await _session.QueryOver<Account>()
-                .Where(Restrictions.Eq("Username", request.Username))
+                .Where(Restrictions.Eq("Username", command.Username))
                 .SingleOrDefaultAsync(cancellationToken);
             if (account is null)
             {
-                _logger.Debug("Account {Username} does not exist.", request.Username);
+                _logger.Debug("Account {Username} does not exist.", command.Username);
                 return Result.Failure<(Guid MemberID, Guid SecurityStamp)>(AccountErrors.InvalidCredentials);
             }
 
-            var logIn = account.LogIn(request.Password);
+            var logIn = account.LogIn(command.Password);
             if (logIn.IsFailure)
             {
-                _logger.Debug("Account {Username} did not authenticate correctly.", request.Username);
+                _logger.Debug("Account {Username} did not authenticate correctly.", command.Username);
                 return Result.Failure<(Guid MemberID, Guid SecurityStamp)>(logIn.Error);
             }
 
@@ -89,7 +89,7 @@ namespace InstaLike.Web.Accounts
             _logger = logger.ForContext<AccountLoggedInEvent>();
         }
 
-        public async Task Handle(AccountLoggedInEvent notification, CancellationToken cancellationToken)
+        public async ValueTask HandleAsync(AccountLoggedInEvent notification, CancellationToken cancellationToken)
         {
             var account = await _session.GetAsync<Account>(notification.AccountID, cancellationToken);
             _logger.Information("Account [{Username}({AccountID})] has just logged in.", account?.Username, notification.AccountID);
@@ -107,7 +107,7 @@ namespace InstaLike.Web.Accounts
             _logger = logger.ForContext<AccountLockedOutEvent>();
         }
 
-        public async Task Handle(AccountLockedOutEvent notification, CancellationToken cancellationToken)
+        public async ValueTask HandleAsync(AccountLockedOutEvent notification, CancellationToken cancellationToken)
         {
             var account = await _session.GetAsync<Account>(notification.AccountID, cancellationToken);
             _logger.Warning("Account [{Username}({AccountID})] has been locked out after too many failed logins.", account?.Username, notification.AccountID);

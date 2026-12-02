@@ -41,7 +41,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new MemberProfileQueryHandler(session, Log.Logger);
-                result = await sut.Handle(query, TestContext.Current.CancellationToken);
+                result = await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
 
             using (new AssertionScope())
@@ -70,7 +70,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new MemberProfileQueryHandler(session, Log.Logger);
-                result = await sut.Handle(query, TestContext.Current.CancellationToken);
+                result = await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
 
             result.Error.Should().Be(MemberErrors.NotFound("nobody"));
@@ -92,7 +92,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new EditMemberProfileQueryHandler(session, Log.Logger);
-                result = await sut.Handle(query, TestContext.Current.CancellationToken);
+                result = await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
 
             using (new AssertionScope())

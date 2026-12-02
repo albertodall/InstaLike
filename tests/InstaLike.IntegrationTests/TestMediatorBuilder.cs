@@ -1,14 +1,14 @@
 ﻿using InstaLike.Web.Infrastructure;
 using InstaLike.Web.Media;
-using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
 namespace InstaLike.IntegrationTests
 {
     /// <summary>
-    /// Builds the application's MediatR pipeline, with its handlers and behaviors such as the unit of work,
+    /// Builds the application's mediator pipeline, with its handlers and middleware such as the unit of work,
     /// on the test's session, so tests can send requests as the application does without starting it.
     /// </summary>
     internal sealed class TestMediatorBuilder
@@ -29,11 +29,10 @@ namespace InstaLike.IntegrationTests
         /// <summary>
         /// Adds a handler type, such as a test-only command handler.
         /// </summary>
-        public TestMediatorBuilder WithHandler<THandler, TImplementation>()
+        public TestMediatorBuilder WithHandler<THandler>()
             where THandler : class
-            where TImplementation : class, THandler
         {
-            _services.AddTransient<THandler, TImplementation>();
+            _services.AddMediator().AddHandler<THandler>();
             return this;
         }
 

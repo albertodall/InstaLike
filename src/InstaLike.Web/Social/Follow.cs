@@ -3,8 +3,7 @@ using System.Threading.Tasks;
 using InstaLike.Core.Membership;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Core.Social;
-using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using Serilog;
@@ -23,7 +22,7 @@ namespace InstaLike.Web.Social
         }
     }
 
-    internal sealed class FollowCommandHandler : IRequestHandler<FollowCommand, Result>
+    internal sealed class FollowCommandHandler : ICommandHandler<FollowCommand, Result>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -34,27 +33,27 @@ namespace InstaLike.Web.Social
             _logger = logger.ForContext<FollowCommand>();
         }
 
-        public async Task<Result> Handle(FollowCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result> HandleAsync(FollowCommand command, CancellationToken cancellationToken)
         {
             var followedID = await _session.QueryOver<Member>()
-                .Where(Restrictions.Eq("Nickname", request.FollowedNickname))
+                .Where(Restrictions.Eq("Nickname", command.FollowedNickname))
                 .Select(u => u.ID)
                 .SingleOrDefaultAsync<MemberId?>(cancellationToken);
             if (followedID is null)
             {
-                return Result.Failure(MemberErrors.NotFound(request.FollowedNickname));
+                return Result.Failure(MemberErrors.NotFound(command.FollowedNickname));
             }
 
-            var follower = await _session.GetAsync<Follower>(request.FollowerID, cancellationToken);
+            var follower = await _session.GetAsync<Follower>(command.FollowerID, cancellationToken);
             var isFirstFollow = follower is null;
-            follower ??= new Follower(request.FollowerID);
+            follower ??= new Follower(command.FollowerID);
 
             var result = follower.Follow(followedID);
             if (result.IsFailure)
             {
                 _logger.Warning("Member {MemberID} could not follow [{FollowedNickname}({FollowedMemberID})]: {Error}",
-                    request.FollowerID,
-                    request.FollowedNickname,
+                    command.FollowerID,
+                    command.FollowedNickname,
                     followedID,
                     result.Error.Description);
 
@@ -67,8 +66,8 @@ namespace InstaLike.Web.Social
             }
 
             _logger.Information("Member {MemberID} started following [{FollowedNickname}({FollowedMemberID})]",
-                request.FollowerID,
-                request.FollowedNickname,
+                command.FollowerID,
+                command.FollowedNickname,
                 followedID);
 
             return Result.Ok();

@@ -113,7 +113,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenSession())
             {
                 var sut = new TestMediatorBuilder(session, Infrastructure.PictureStore).Build();
-                commentPostResult = await sut.Send(new PublishCommentCommand(post.ID, "second comment", reader.ID), TestContext.Current.CancellationToken);
+                commentPostResult = await sut.SendAsync(new PublishCommentCommand(post.ID, "second comment", reader.ID), TestContext.Current.CancellationToken);
 
                 using (new AssertionScope())
                 {
@@ -249,8 +249,8 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenSession())
             {
                 var sut = new TestMediatorBuilder(session, Infrastructure.PictureStore).Build();
-                await sut.Send(command, TestContext.Current.CancellationToken);
-                likeResult = await sut.Send(command, TestContext.Current.CancellationToken);
+                await sut.SendAsync(command, TestContext.Current.CancellationToken);
+                likeResult = await sut.SendAsync(command, TestContext.Current.CancellationToken);
             }
 
             likeResult.IsSuccess.Should().BeFalse("the reader has already liked this post");
@@ -294,7 +294,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new PostCommentsQueryHandler(session, Log.Logger);
-                comments = await sut.Handle(query, TestContext.Current.CancellationToken);
+                comments = await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
 
             using (new AssertionScope())
@@ -323,7 +323,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new EditPostQueryHandler(session, Log.Logger);
-                result = await sut.Handle(query, TestContext.Current.CancellationToken);
+                result = await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
 
             using (new AssertionScope())
@@ -355,7 +355,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new EditPostQueryHandler(session, Log.Logger);
-                result = await sut.Handle(query, TestContext.Current.CancellationToken);
+                result = await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
 
             result.Error.Should().Be(PostErrors.EditNotAllowed);
@@ -371,7 +371,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new EditPostQueryHandler(session, Log.Logger);
-                result = await sut.Handle(query, TestContext.Current.CancellationToken);
+                result = await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
 
             result.Error.Should().Be(PostErrors.NotFound(missingPostID));
@@ -503,7 +503,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new PostDetailQueryHandler(session, Log.Logger);
-                result = await sut.Handle(query, TestContext.Current.CancellationToken);
+                result = await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
 
             using (new AssertionScope())
@@ -529,7 +529,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new PostDetailQueryHandler(session, Log.Logger);
-                result = await sut.Handle(query, TestContext.Current.CancellationToken);
+                result = await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
 
             result.Error.Should().Be(PostErrors.NotFound(missingPostID));
@@ -567,7 +567,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new TimelineQueryHandler(session, Log.Logger);
-                timeline = await sut.Handle(query, TestContext.Current.CancellationToken);
+                timeline = await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
 
             using (new AssertionScope())
@@ -1074,7 +1074,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new PostCommentsQueryHandler(session, Log.Logger);
-                return await sut.Handle(new PostCommentsQuery(postID, currentUserID), TestContext.Current.CancellationToken);
+                return await sut.HandleAsync(new PostCommentsQuery(postID, currentUserID), TestContext.Current.CancellationToken);
             }
         }
 
@@ -1127,14 +1127,14 @@ namespace InstaLike.IntegrationTests
             var batches = new List<TimelineModel>
             {
                 await ReadOnStatelessSession(session => new TimelineQueryHandler(session, Log.Logger)
-                    .Handle(new TimelineQuery(reader.ID, BatchSize), TestContext.Current.CancellationToken))
+                    .HandleAsync(new TimelineQuery(reader.ID, BatchSize), TestContext.Current.CancellationToken))
             };
 
             while (batches[^1].HasOlderPosts)
             {
                 var lastPostShownID = batches[^1].Posts[^1].PostID;
                 batches.Add(await ReadOnStatelessSession(session => new OlderTimelinePostsQueryHandler(session, Log.Logger)
-                    .Handle(new OlderTimelinePostsQuery(reader.ID, lastPostShownID, BatchSize), TestContext.Current.CancellationToken)));
+                    .HandleAsync(new OlderTimelinePostsQuery(reader.ID, lastPostShownID, BatchSize), TestContext.Current.CancellationToken)));
             }
 
             return batches.ToArray();
@@ -1143,7 +1143,7 @@ namespace InstaLike.IntegrationTests
         /// <summary>
         /// Runs a timeline query on a new stateless session, as the application does.
         /// </summary>
-        private async Task<TimelineModel> ReadOnStatelessSession(Func<IStatelessSession, Task<TimelineModel>> read)
+        private async Task<TimelineModel> ReadOnStatelessSession(Func<IStatelessSession, ValueTask<TimelineModel>> read)
         {
             using (var session = Infrastructure.OpenStatelessSession())
             {
@@ -1159,7 +1159,7 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new SuggestPictureTagsQueryHandler(session, Infrastructure.PictureStore, imageRecognition, Log.Logger);
-                return await sut.Handle(query, TestContext.Current.CancellationToken);
+                return await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
         }
     }

@@ -11,7 +11,7 @@ using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
 using InstaLike.Web.Posts;
 using InstaLike.Web.Social;
-using MediatR;
+using Mocha.Mediator;
 using Xunit;
 
 namespace InstaLike.IntegrationTests
@@ -91,10 +91,10 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenSession())
             {
                 var mediator = new TestMediatorBuilder(session, Infrastructure.PictureStore)
-                    .WithHandler<INotificationHandler<PostLikedEvent>, FailingHandler>()
+                    .WithHandler<FailingHandler>()
                     .Build();
 
-                var like = () => mediator.Send(new LikePostCommand(post.ID, reader.ID));
+                var like = async () => await mediator.SendAsync(new LikePostCommand(post.ID, reader.ID));
                 await like.Should().ThrowAsync<InvalidOperationException>();
             }
 
@@ -116,11 +116,11 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenSession())
             {
                 var mediator = new TestMediatorBuilder(session, Infrastructure.PictureStore)
-                    .WithHandler<IRequestHandler<LikeThenFailCommand, Result>, LikeThenFailCommandHandler>()
+                    .WithHandler<LikeThenFailCommandHandler>()
                     .Build();
 
-                (await mediator.Send(new LikeThenFailCommand(post.ID, reader.ID), TestContext.Current.CancellationToken)).IsFailure.Should().BeTrue();
-                (await mediator.Send(new FollowCommand(reader.ID, author.Nickname), TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
+                (await mediator.SendAsync(new LikeThenFailCommand(post.ID, reader.ID), TestContext.Current.CancellationToken)).IsFailure.Should().BeTrue();
+                (await mediator.SendAsync(new FollowCommand(reader.ID, author.Nickname), TestContext.Current.CancellationToken)).IsSuccess.Should().BeTrue();
             }
 
             using (var session = Infrastructure.OpenSession())
@@ -142,10 +142,10 @@ namespace InstaLike.IntegrationTests
             using (var session = Infrastructure.OpenSession())
             {
                 var mediator = new TestMediatorBuilder(session, Infrastructure.PictureStore)
-                    .WithHandler<IRequestHandler<LikeThenFailCommittedCommand, Result>, LikeThenFailCommittedCommandHandler>()
+                    .WithHandler<LikeThenFailCommittedCommandHandler>()
                     .Build();
 
-                (await mediator.Send(new LikeThenFailCommittedCommand(post.ID, reader.ID), TestContext.Current.CancellationToken)).IsFailure.Should().BeTrue();
+                (await mediator.SendAsync(new LikeThenFailCommittedCommand(post.ID, reader.ID), TestContext.Current.CancellationToken)).IsFailure.Should().BeTrue();
             }
 
             using (var session = Infrastructure.OpenSession())
@@ -195,7 +195,7 @@ namespace InstaLike.IntegrationTests
         /// </summary>
         private sealed class FailingHandler : INotificationHandler<PostLikedEvent>
         {
-            public Task Handle(PostLikedEvent notification, CancellationToken cancellationToken) =>
+            public ValueTask HandleAsync(PostLikedEvent notification, CancellationToken cancellationToken) =>
                 throw new InvalidOperationException("The notification could not be written.");
         }
 
@@ -219,7 +219,7 @@ namespace InstaLike.IntegrationTests
         /// Likes the post, raising its event, and then returns a failure,
         /// so the command is rolled back.
         /// </summary>
-        private sealed class LikeThenFailCommandHandler : IRequestHandler<LikeThenFailCommand, Result>
+        private sealed class LikeThenFailCommandHandler : ICommandHandler<LikeThenFailCommand, Result>
         {
             private readonly NHibernate.ISession _session;
 
@@ -228,8 +228,8 @@ namespace InstaLike.IntegrationTests
                 _session = session;
             }
 
-            public Task<Result> Handle(LikeThenFailCommand request, CancellationToken cancellationToken) =>
-                LikeThenFailAsync(_session, request.PostID, request.UserID, cancellationToken);
+            public ValueTask<Result> HandleAsync(LikeThenFailCommand command, CancellationToken cancellationToken) =>
+                LikeThenFailAsync(_session, command.PostID, command.UserID, cancellationToken);
         }
 
         /// <summary>
@@ -252,7 +252,7 @@ namespace InstaLike.IntegrationTests
         /// <summary>
         /// Likes the post, raising its event, and then returns a failure, which is committed anyway.
         /// </summary>
-        private sealed class LikeThenFailCommittedCommandHandler : IRequestHandler<LikeThenFailCommittedCommand, Result>
+        private sealed class LikeThenFailCommittedCommandHandler : ICommandHandler<LikeThenFailCommittedCommand, Result>
         {
             private readonly NHibernate.ISession _session;
 
@@ -261,14 +261,14 @@ namespace InstaLike.IntegrationTests
                 _session = session;
             }
 
-            public Task<Result> Handle(LikeThenFailCommittedCommand request, CancellationToken cancellationToken) =>
-                LikeThenFailAsync(_session, request.PostID, request.UserID, cancellationToken);
+            public ValueTask<Result> HandleAsync(LikeThenFailCommittedCommand command, CancellationToken cancellationToken) =>
+                LikeThenFailAsync(_session, command.PostID, command.UserID, cancellationToken);
         }
 
         /// <summary>
         /// Likes the post, raising its event, and then fails.
         /// </summary>
-        private static async Task<Result> LikeThenFailAsync(NHibernate.ISession session, PostId postID, MemberId userID, CancellationToken cancellationToken)
+        private static async ValueTask<Result> LikeThenFailAsync(NHibernate.ISession session, PostId postID, MemberId userID, CancellationToken cancellationToken)
         {
             var post = await session.GetAsync<Post>(postID, cancellationToken);
             post.LikeBy(userID);

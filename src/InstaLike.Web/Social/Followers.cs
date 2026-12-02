@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using InstaLike.Core.Membership;
 using InstaLike.Core.Social;
 using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using NHibernate.SqlCommand;
@@ -12,7 +12,7 @@ using Serilog;
 
 namespace InstaLike.Web.Social
 {
-    public sealed class FollowersQuery : IRequest<FollowModel[]>
+    public sealed class FollowersQuery : IQuery<FollowModel[]>
     {
         public string Nickname { get; }
 
@@ -22,7 +22,7 @@ namespace InstaLike.Web.Social
         }
     }
 
-    internal sealed class FollowersQueryHandler : IRequestHandler<FollowersQuery, FollowModel[]>
+    internal sealed class FollowersQueryHandler : IQueryHandler<FollowersQuery, FollowModel[]>
     {
         private readonly IStatelessSession _session;
         private readonly ILogger _logger;
@@ -33,11 +33,11 @@ namespace InstaLike.Web.Social
             _logger = logger.ForContext<FollowersQuery>();
         }
 
-        public async Task<FollowModel[]> Handle(FollowersQuery request, CancellationToken cancellationToken)
+        public async ValueTask<FollowModel[]> HandleAsync(FollowersQuery query, CancellationToken cancellationToken)
         {
             FollowModel[] result;
 
-            _logger.Debug("Reading followers list for user {Nickname} with parameters {@Request}", request.Nickname, request);
+            _logger.Debug("Reading followers list for user {Nickname} with parameters {@Query}", query.Nickname, query);
 
             using (var tx = _session.BeginTransaction())
             {
@@ -48,7 +48,7 @@ namespace InstaLike.Web.Social
                 var followersQuery = _session.QueryOver(() => follow)
                     .JoinEntityAlias(() => follower, Restrictions.EqProperty(Projections.Property(() => follower.ID), Projections.Property(() => follow.Follower.ID)), JoinType.InnerJoin)
                     .JoinEntityAlias(() => followed, Restrictions.EqProperty(Projections.Property(() => followed.ID), Projections.Property(() => follow.FollowedID)), JoinType.InnerJoin)
-                    .Where(Restrictions.Eq(Projections.Property(() => followed.Nickname), request.Nickname))
+                    .Where(Restrictions.Eq(Projections.Property(() => followed.Nickname), query.Nickname))
                     .SelectInto(() => new FollowModel
                     {
                         Nickname = follower.Nickname,

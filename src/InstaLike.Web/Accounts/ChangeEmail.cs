@@ -3,8 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using InstaLike.Core.Accounts;
 using InstaLike.Core.SharedKernel;
-using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using Serilog;
@@ -31,7 +30,7 @@ namespace InstaLike.Web.Accounts
         }
     }
 
-    internal sealed class ChangeEmailCommandHandler : IRequestHandler<ChangeEmailCommand, Result>
+    internal sealed class ChangeEmailCommandHandler : ICommandHandler<ChangeEmailCommand, Result>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -42,21 +41,21 @@ namespace InstaLike.Web.Accounts
             _logger = logger.ForContext<ChangeEmailCommand>();
         }
 
-        public async Task<Result> Handle(ChangeEmailCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result> HandleAsync(ChangeEmailCommand command, CancellationToken cancellationToken)
         {
-            var email = Email.Create(request.Email);
+            var email = Email.Create(command.Email);
             if (email.IsFailure)
             {
                 return Result.Failure(email.Error);
             }
 
-            var account = await _session.GetAsync<Account>(request.AccountID, cancellationToken);
+            var account = await _session.GetAsync<Account>(command.AccountID, cancellationToken);
             if (account is null)
             {
-                return Result.Failure(AccountErrors.NotFound(request.AccountID));
+                return Result.Failure(AccountErrors.NotFound(command.AccountID));
             }
 
-            var availability = await CheckEmailAvailabilityAsync(request.AccountID, email.Value, cancellationToken);
+            var availability = await CheckEmailAvailabilityAsync(command.AccountID, email.Value, cancellationToken);
             if (availability.IsFailure)
             {
                 return availability;
@@ -64,7 +63,7 @@ namespace InstaLike.Web.Accounts
 
             account.ChangeEmailAddress(email.Value);
 
-            _logger.Information("Account [{Username}({AccountID})] changed its email address.", account.Username, request.AccountID);
+            _logger.Information("Account [{Username}({AccountID})] changed its email address.", account.Username, command.AccountID);
             return Result.Ok();
         }
 

@@ -4,7 +4,7 @@ using InstaLike.Core.Membership;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
 using InstaLike.Web.Media;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using NHibernate.Criterion;
 using Serilog;
@@ -20,7 +20,7 @@ namespace InstaLike.Web.Membership
         public PictureId? ProfilePicture { get; set; }
     }
 
-    public sealed class EditMemberProfileQuery : IRequest<EditMemberProfileModel>
+    public sealed class EditMemberProfileQuery : IQuery<EditMemberProfileModel>
     {
         public MemberId MemberID { get; }
 
@@ -30,7 +30,7 @@ namespace InstaLike.Web.Membership
         }
     }
 
-    internal sealed class EditMemberProfileQueryHandler : IRequestHandler<EditMemberProfileQuery, EditMemberProfileModel>
+    internal sealed class EditMemberProfileQueryHandler : IQueryHandler<EditMemberProfileQuery, EditMemberProfileModel>
     {
         private readonly IStatelessSession _session;
         private readonly ILogger _logger;
@@ -41,16 +41,16 @@ namespace InstaLike.Web.Membership
             _logger = logger.ForContext<EditMemberProfileQuery>();
         }
 
-        public async Task<EditMemberProfileModel> Handle(EditMemberProfileQuery request, CancellationToken cancellationToken)
+        public async ValueTask<EditMemberProfileModel> HandleAsync(EditMemberProfileQuery query, CancellationToken cancellationToken)
         {
             EditMemberProfileModel result;
 
-            _logger.Information("Reading member details of member {MemberID} with parameters {@Request}", request.MemberID, request);
+            _logger.Information("Reading member details of member {MemberID} with parameters {@Query}", query.MemberID, query);
 
             using (var tx = _session.BeginTransaction())
             {
                 result = await _session.QueryOver<Member>()
-                    .Where(m => m.ID == request.MemberID)
+                    .Where(m => m.ID == query.MemberID)
                     .SelectInto(m => new EditMemberProfileModel
                     {
                         Nickname = m.Nickname,
@@ -89,7 +89,7 @@ namespace InstaLike.Web.Membership
         }
     }
 
-    internal sealed class EditMemberProfileCommandHandler : IRequestHandler<EditMemberProfileCommand, Result>
+    internal sealed class EditMemberProfileCommandHandler : ICommandHandler<EditMemberProfileCommand, Result>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -102,38 +102,38 @@ namespace InstaLike.Web.Membership
             _pictureStore = pictureStore;
         }
 
-        public async Task<Result> Handle(EditMemberProfileCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result> HandleAsync(EditMemberProfileCommand command, CancellationToken cancellationToken)
         {
-            var nicknameValidationResult = Nickname.Create(request.Nickname);
-            var fullNameValidationResult = FullName.Create(request.Name, request.Surname);
+            var nicknameValidationResult = Nickname.Create(command.Nickname);
+            var fullNameValidationResult = FullName.Create(command.Name, command.Surname);
 
             var validationResult = Result.Combine(nicknameValidationResult, fullNameValidationResult);
             if (validationResult.IsFailure)
             {
                 _logger.Warning("Tried to update the profile of member [{Nickname}({MemberID})] but some data were not valid: {WarningMessage}",
-                    request.Nickname,
-                    request.MemberID,
+                    command.Nickname,
+                    command.MemberID,
                     validationResult.Error.Description);
                 return Result.Failure(validationResult.Error);
             }
 
-            var availabilityResult = await CheckNicknameAvailabilityAsync(request.MemberID, nicknameValidationResult.Value, cancellationToken);
+            var availabilityResult = await CheckNicknameAvailabilityAsync(command.MemberID, nicknameValidationResult.Value, cancellationToken);
             if (availabilityResult.IsFailure)
             {
                 _logger.Warning("Tried to update the profile of member [{Nickname}({MemberID})] but some data were already in use: {WarningMessage}",
-                    request.Nickname,
-                    request.MemberID,
+                    command.Nickname,
+                    command.MemberID,
                     availabilityResult.Error.Description);
                 return availabilityResult;
             }
 
-            var memberToUpdate = await _session.GetAsync<Member>(request.MemberID, cancellationToken);
+            var memberToUpdate = await _session.GetAsync<Member>(command.MemberID, cancellationToken);
             memberToUpdate.ChangeNickname(nicknameValidationResult.Value);
             memberToUpdate.ChangeFullName(fullNameValidationResult.Value);
-            memberToUpdate.UpdateBiography(request.Bio);
-            if (request.ProfilePicture is { Length: > 0 })
+            memberToUpdate.UpdateBiography(command.Bio);
+            if (command.ProfilePicture is { Length: > 0 })
             {
-                var uploadedPicture = await _pictureStore.SaveAsync(PictureContainers.Profiles, request.ProfilePicture, cancellationToken);
+                var uploadedPicture = await _pictureStore.SaveAsync(PictureContainers.Profiles, command.ProfilePicture, cancellationToken);
                 memberToUpdate.SetProfilePicture(uploadedPicture);
             }
 
@@ -144,16 +144,16 @@ namespace InstaLike.Web.Membership
             catch (ADOException ex)
             {
                 _logger.Error("Error updating the profile of member [{Nickname}({MemberID})]. Error message: {ErrorMessage}",
-                    request.Nickname,
-                    request.MemberID,
+                    command.Nickname,
+                    command.MemberID,
                     ex.Message);
 
                 return Result.Failure(DataErrors.SaveFailed(ex.Message));
             }
 
             _logger.Information("Successfully updated the profile of member [{Nickname}({MemberID})]",
-                request.Nickname,
-                request.MemberID);
+                command.Nickname,
+                command.MemberID);
 
             return Result.Ok();
         }

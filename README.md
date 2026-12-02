@@ -128,7 +128,7 @@ Before the first deployment:
 This project has been built using these awesome Open Source projects:
 
 - [ASP.NET Core](https://dotnet.microsoft.com/download/dotnet-core)
-- [MediatR](https://github.com/jbogard/MediatR)
+- [Mocha](https://chillicream.com/docs/mocha)
 - [NHibernate](https://github.com/nhibernate/nhibernate-core)
 - [FluentNHibernate](https://github.com/FluentNHibernate/fluent-nhibernate)
 - [DbUp](https://dbup.readthedocs.io)

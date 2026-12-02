@@ -4,8 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using InstaLike.Core.Accounts;
 using InstaLike.Core.SharedKernel;
-using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
@@ -48,7 +47,7 @@ namespace InstaLike.Web.Accounts
         }
     }
 
-    internal sealed class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordCommand, Result<Guid>>
+    internal sealed class ChangePasswordCommandHandler : ICommandHandler<ChangePasswordCommand, Result<Guid>>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -59,24 +58,24 @@ namespace InstaLike.Web.Accounts
             _logger = logger.ForContext<ChangePasswordCommand>();
         }
 
-        public async Task<Result<Guid>> Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result<Guid>> HandleAsync(ChangePasswordCommand command, CancellationToken cancellationToken)
         {
-            var newPassword = Password.Create(request.NewPassword);
+            var newPassword = Password.Create(command.NewPassword);
             if (newPassword.IsFailure)
             {
                 return Result.Failure<Guid>(newPassword.Error);
             }
 
-            var account = await _session.GetAsync<Account>(request.AccountID, cancellationToken);
+            var account = await _session.GetAsync<Account>(command.AccountID, cancellationToken);
             if (account is null)
             {
-                return Result.Failure<Guid>(AccountErrors.NotFound(request.AccountID));
+                return Result.Failure<Guid>(AccountErrors.NotFound(command.AccountID));
             }
 
-            var change = account.ChangePassword(request.CurrentPassword, newPassword.Value);
+            var change = account.ChangePassword(command.CurrentPassword, newPassword.Value);
             if (change.IsFailure)
             {
-                _logger.Warning("Account [{Username}({AccountID})] could not change its password: {Reason}", account.Username, request.AccountID, change.Error.Description);
+                _logger.Warning("Account [{Username}({AccountID})] could not change its password: {Reason}", account.Username, command.AccountID, change.Error.Description);
                 return Result.Failure<Guid>(change.Error);
             }
 
@@ -95,7 +94,7 @@ namespace InstaLike.Web.Accounts
             _logger = logger.ForContext<AccountPasswordChangedEvent>();
         }
 
-        public async Task Handle(AccountPasswordChangedEvent notification, CancellationToken cancellationToken)
+        public async ValueTask HandleAsync(AccountPasswordChangedEvent notification, CancellationToken cancellationToken)
         {
             var account = await _session.GetAsync<Account>(notification.AccountID, cancellationToken);
             _logger.Information("Account [{Username}({AccountID})] changed its password.", account?.Username, notification.AccountID);

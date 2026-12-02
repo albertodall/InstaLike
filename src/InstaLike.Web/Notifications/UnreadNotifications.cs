@@ -2,13 +2,13 @@
 using System.Threading.Tasks;
 using InstaLike.Core.Notifications;
 using InstaLike.Core.SharedKernel;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
 namespace InstaLike.Web.Notifications
 {
-    public sealed class UnreadNotificationsQuery : IRequest<int>
+    public sealed class UnreadNotificationsQuery : IQuery<int>
     {
         public MemberId UserID { get; }
 
@@ -18,7 +18,7 @@ namespace InstaLike.Web.Notifications
         }
     }
 
-    internal sealed class UnreadNotificationsQueryHandler : IRequestHandler<UnreadNotificationsQuery, int>
+    internal sealed class UnreadNotificationsQueryHandler : IQueryHandler<UnreadNotificationsQuery, int>
     {
         private readonly IStatelessSession _session;
         private readonly ILogger _logger;
@@ -29,23 +29,23 @@ namespace InstaLike.Web.Notifications
             _logger = logger.ForContext<UnreadNotificationsQuery>();
         }
 
-        public async Task<int> Handle(UnreadNotificationsQuery request, CancellationToken cancellationToken)
+        public async ValueTask<int> HandleAsync(UnreadNotificationsQuery query, CancellationToken cancellationToken)
         {
             int unreadNotifications;
 
-            _logger.Debug("Counting unread notifications for user {UserID}", request.UserID);
+            _logger.Debug("Counting unread notifications for user {UserID}", query.UserID);
 
             using (var tx = _session.BeginTransaction())
             {
                 var countQuery = _session.QueryOver<Notification>()
-                    .Where(n => n.RecipientID == request.UserID).AndNot(n => n.HasBeenReadByRecipient);
+                    .Where(n => n.RecipientID == query.UserID).AndNot(n => n.HasBeenReadByRecipient);
 
                 unreadNotifications = await countQuery.RowCountAsync(cancellationToken);
 
                 await tx.CommitAsync(cancellationToken);
             }
 
-            _logger.Debug("User {UserID} has {UnreadNotifications} unread notifications", request.UserID, unreadNotifications);
+            _logger.Debug("User {UserID} has {UnreadNotifications} unread notifications", query.UserID, unreadNotifications);
 
             return unreadNotifications;
         }

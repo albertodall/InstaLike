@@ -2,8 +2,7 @@
 using System.Threading.Tasks;
 using InstaLike.Core.Accounts;
 using InstaLike.Core.SharedKernel;
-using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
@@ -19,7 +18,7 @@ namespace InstaLike.Web.Accounts
         }
     }
 
-    internal sealed class LogOutCommandHandler : IRequestHandler<LogOutCommand, Result>
+    internal sealed class LogOutCommandHandler : ICommandHandler<LogOutCommand, Result>
     {
         private readonly ISession _session;
 
@@ -28,12 +27,12 @@ namespace InstaLike.Web.Accounts
             _session = session;
         }
 
-        public async Task<Result> Handle(LogOutCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result> HandleAsync(LogOutCommand command, CancellationToken cancellationToken)
         {
-            var account = await _session.GetAsync<Account>(request.AccountID, cancellationToken);
+            var account = await _session.GetAsync<Account>(command.AccountID, cancellationToken);
             if (account is null)
             {
-                return Result.Failure(AccountErrors.NotFound(request.AccountID));
+                return Result.Failure(AccountErrors.NotFound(command.AccountID));
             }
 
             account.LogOut();
@@ -52,7 +51,7 @@ namespace InstaLike.Web.Accounts
             _logger = logger.ForContext<AccountLoggedOutEvent>();
         }
 
-        public async Task Handle(AccountLoggedOutEvent notification, CancellationToken cancellationToken)
+        public async ValueTask HandleAsync(AccountLoggedOutEvent notification, CancellationToken cancellationToken)
         {
             var account = await _session.GetAsync<Account>(notification.AccountID, cancellationToken);
             _logger.Information("Account [{Username}({AccountID})] has just logged out.", account?.Username, notification.AccountID);

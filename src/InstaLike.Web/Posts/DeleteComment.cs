@@ -3,8 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
-using InstaLike.Web.Data;
-using MediatR;
+using Mocha.Mediator;
 using NHibernate;
 using Serilog;
 
@@ -30,7 +29,7 @@ namespace InstaLike.Web.Posts
         }
     }
 
-    internal sealed class DeleteCommentCommandHandler : IRequestHandler<DeleteCommentCommand, Result>
+    internal sealed class DeleteCommentCommandHandler : ICommandHandler<DeleteCommentCommand, Result>
     {
         private readonly ISession _session;
         private readonly ILogger _logger;
@@ -41,26 +40,26 @@ namespace InstaLike.Web.Posts
             _logger = logger.ForContext<DeleteCommentCommand>();
         }
 
-        public async Task<Result> Handle(DeleteCommentCommand request, CancellationToken cancellationToken)
+        public async ValueTask<Result> HandleAsync(DeleteCommentCommand command, CancellationToken cancellationToken)
         {
-            var post = await _session.GetAsync<Post>(request.PostID, cancellationToken);
+            var post = await _session.GetAsync<Post>(command.PostID, cancellationToken);
             if (post is null)
             {
-                return Result.Failure(PostErrors.NotFound(request.PostID));
+                return Result.Failure(PostErrors.NotFound(command.PostID));
             }
 
-            var deletion = post.DeleteCommentBy(request.UserID, request.CommentID);
+            var deletion = post.DeleteCommentBy(command.UserID, command.CommentID);
             if (deletion.IsFailure)
             {
                 _logger.Warning("User {UserID} could not delete comment {CommentID} on post {PostID}: {ErrorCode}.",
-                    request.UserID,
-                    request.CommentID,
-                    request.PostID,
+                    command.UserID,
+                    command.CommentID,
+                    command.PostID,
                     deletion.Error.Code);
                 return deletion;
             }
 
-            _logger.Information("User {UserID} deleted comment {CommentID} on post {PostID}.", request.UserID, request.CommentID, request.PostID);
+            _logger.Information("User {UserID} deleted comment {CommentID} on post {PostID}.", command.UserID, command.CommentID, command.PostID);
 
             return Result.Ok();
         }
