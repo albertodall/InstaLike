@@ -24,7 +24,7 @@ namespace InstaLike.Web.Tests
                 """);
             var tagging = new ChatClientImageTagging(chatClient);
 
-            var result = await tagging.AutoTagImage(TestPicture.OpenRead());
+            var result = await tagging.AutoTagImage(new MemoryStream(TestPictures.GrumpyCat, false));
 
             result.IsSuccess.Should().BeTrue();
             result.Value.Should().Equal("#tag1", "#tag2", "#tag3", "#tag4");
@@ -36,7 +36,7 @@ namespace InstaLike.Web.Tests
             var chatClient = new FakeChatClient("""{ "data": ["cat"] }""");
             var tagging = new ChatClientImageTagging(chatClient);
 
-            await tagging.AutoTagImage(TestPicture.OpenRead());
+            await tagging.AutoTagImage(new MemoryStream(TestPictures.GrumpyCat, false));
 
             var picture = chatClient.ReceivedMessages.SelectMany(m => m.Contents).OfType<DataContent>().Single();
             using var sentPicture = SKBitmap.Decode(picture.Data.ToArray());
@@ -61,7 +61,7 @@ namespace InstaLike.Web.Tests
         {
             var tagging = new ChatClientImageTagging(new FakeChatClient("I cannot see any picture."));
 
-            var result = await tagging.AutoTagImage(TestPicture.OpenRead());
+            var result = await tagging.AutoTagImage(new MemoryStream(TestPictures.GrumpyCat, false));
 
             result.IsFailure.Should().BeTrue();
         }
@@ -72,7 +72,7 @@ namespace InstaLike.Web.Tests
             var unreachable = new AggregateException(new HttpRequestException("Connection refused"));
             var tagging = new ChatClientImageTagging(new FakeChatClient(unreachable));
 
-            var result = await tagging.AutoTagImage(TestPicture.OpenRead());
+            var result = await tagging.AutoTagImage(new MemoryStream(TestPictures.GrumpyCat, false));
 
             result.IsFailure.Should().BeTrue();
         }
