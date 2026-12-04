@@ -10,7 +10,7 @@ namespace InstaLike.Web.Tests
         [Fact]
         public void Picture_Already_Fitting_In_The_Size_Should_Keep_Its_Size()
         {
-            var jpeg = JpegPicture.ResizeTo(TestPicture.Content, 1000);
+            var jpeg = JpegPicture.ResizeTo(TestPictures.GrumpyCat, 1000);
 
             using var picture = SKBitmap.Decode(jpeg.Value);
             (picture.Width, picture.Height).Should().Be((700, 933));
@@ -19,7 +19,7 @@ namespace InstaLike.Web.Tests
         [Fact]
         public void Picture_Larger_Than_The_Size_Should_Be_Shrunk_Keeping_Its_Proportions()
         {
-            var jpeg = JpegPicture.ResizeTo(TestPicture.Content, 300);
+            var jpeg = JpegPicture.ResizeTo(TestPictures.GrumpyCat, 300);
 
             using var picture = SKBitmap.Decode(jpeg.Value);
             (picture.Width, picture.Height).Should().Be((225, 300));
