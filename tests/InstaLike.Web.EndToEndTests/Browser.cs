@@ -249,9 +249,9 @@ namespace InstaLike.Web.EndToEndTests
 
         private static void AddTestPicture(MultipartFormDataContent content, string fieldName)
         {
-            var picture = new ByteArrayContent(TestPicture.Content);
-            picture.Headers.ContentType = new MediaTypeHeaderValue(TestPicture.MediaType);
-            content.Add(picture, fieldName, TestPicture.FileName);
+            var picture = new ByteArrayContent(TestPictures.GrumpyCat);
+            picture.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
+            content.Add(picture, fieldName, TestPictures.GrumpyCatFileName);
         }
     }
 }
