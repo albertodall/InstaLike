@@ -8,6 +8,7 @@ using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using SkiaSharp;
 using Xunit;
 
 namespace InstaLike.Web.EndToEndTests
@@ -41,9 +42,8 @@ namespace InstaLike.Web.EndToEndTests
                 timeline.QuerySelector(".posts .post-author-comment")?.TextContent.Should().Be("Test picture");
                 picture.StatusCode.Should().Be(HttpStatusCode.OK);
                 picture.Content.Headers.ContentType?.MediaType.Should().Be("image/jpeg");
-                (await picture.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken))
-                    .Should()
-                    .Equal(TestPicture.Content);
+                using var stored = SKBitmap.Decode(await picture.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+                (stored.Width, stored.Height).Should().Be((700, 933));
             }
         }
 

@@ -136,7 +136,13 @@ namespace InstaLike.Web.Posts
             postToEdit.UpdateText(text.Value);
             if (command.NewPictureRawBytes is not null)
             {
-                var uploadedPicture = await _pictureStore.SaveAsync(PictureContainers.Posts, command.NewPictureRawBytes, cancellationToken);
+                var picture = JpegPicture.Normalize(command.NewPictureRawBytes, PictureSizes.Post);
+                if (picture.IsFailure)
+                {
+                    return Result.Failure<PostId>(PostErrors.PictureUnsupported);
+                }
+
+                var uploadedPicture = await _pictureStore.SaveAsync(PictureContainers.Posts, picture.Value, cancellationToken);
                 postToEdit.UpdatePicture(uploadedPicture);
             }
 

@@ -7,6 +7,7 @@ using InstaLike.Core.Membership;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Media;
 using InstaLike.Web.Membership;
+using SkiaSharp;
 using Xunit;
 
 namespace InstaLike.IntegrationTests
@@ -40,7 +41,7 @@ namespace InstaLike.IntegrationTests
                     var registeredUser = await session.GetAsync<Member>(userRegistrationResult.Value, TestContext.Current.CancellationToken);
                     registeredUser.Should().NotBeNull();
                     registeredUser.ProfilePicture.Should().NotBeNull();
-                    (await Infrastructure.ReadPictureAsync(PictureContainers.Profiles, registeredUser.ProfilePicture)).Should().Equal(userRegistrationCommand.ProfilePicture);
+                    (await Infrastructure.ReadPictureFormatAsync(PictureContainers.Profiles, registeredUser.ProfilePicture)).Should().Be((SKEncodedImageFormat.Jpeg, 240, 320));
 
                     var account = await session.GetAsync<Account>(AccountId.From(userRegistrationResult.Value.Value), TestContext.Current.CancellationToken);
                     account.Should().NotBeNull();
@@ -63,6 +64,14 @@ namespace InstaLike.IntegrationTests
             {
                 (await session.GetAsync<Member>(registrationResult.Value, TestContext.Current.CancellationToken)).ProfilePicture.Should().BeNull();
             }
+        }
+
+        [Fact]
+        public async Task Should_Not_Register_A_Member_With_A_Profile_Picture_In_An_Unsupported_Format()
+        {
+            var command = new RegisterMemberCommand("textpictureuser", "text", "picture", "password", "textpictureuser@acme.com", "bio", "not a picture"u8.ToArray());
+
+            (await SendAsync(command)).Error.Should().Be(MemberErrors.ProfilePictureUnsupported);
         }
 
         [Fact]
@@ -143,7 +152,7 @@ namespace InstaLike.IntegrationTests
                     modifiedUser.FullName.Surname.Should().Be($"{testUser.FullName.Surname}_mod");
                     modifiedUser.Biography.Should().Be("new bio");
                     modifiedUser.ProfilePicture.Should().NotBeNull();
-                    (await Infrastructure.ReadPictureAsync(PictureContainers.Profiles, modifiedUser.ProfilePicture)).Should().Equal(Convert.FromBase64String(TestInfrastructureFactory.GetTestPictureBase64()));
+                    (await Infrastructure.ReadPictureFormatAsync(PictureContainers.Profiles, modifiedUser.ProfilePicture)).Should().Be((SKEncodedImageFormat.Jpeg, 240, 320));
                 }
             }
         }

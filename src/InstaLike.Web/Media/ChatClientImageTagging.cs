@@ -44,7 +44,7 @@ namespace InstaLike.Web.Media
             using var picture = new MemoryStream();
             await imageStream.CopyToAsync(picture);
 
-            var jpeg = JpegPicture.ResizeTo(picture.ToArray(), PictureMaxSizeInPixels);
+            var jpeg = JpegPicture.Normalize(picture.ToArray(), PictureMaxSizeInPixels);
             if (jpeg.IsFailure)
             {
                 return Result.Failure<string[]>(jpeg.Error);

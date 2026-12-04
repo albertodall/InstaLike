@@ -128,7 +128,13 @@ namespace InstaLike.Web.Membership
 
             if (command.ProfilePicture is { Length: > 0 })
             {
-                var profilePicture = await _pictureStore.SaveAsync(PictureContainers.Profiles, command.ProfilePicture, cancellationToken);
+                var picture = JpegPicture.Normalize(command.ProfilePicture, PictureSizes.ProfilePicture);
+                if (picture.IsFailure)
+                {
+                    return Result.Failure<MemberId>(MemberErrors.ProfilePictureUnsupported);
+                }
+
+                var profilePicture = await _pictureStore.SaveAsync(PictureContainers.Profiles, picture.Value, cancellationToken);
                 memberToRegister.SetProfilePicture(profilePicture);
             }
 

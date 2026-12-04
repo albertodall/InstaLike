@@ -19,7 +19,7 @@
                     <label asp-for="PictureFile">
                         <img src="@picture" alt="Image to be published" />
                     </label>
-                    <input asp-for="PictureFile" type="file" />
+                    <input asp-for="PictureFile" type="file" accept="image/jpeg,image/png,image/gif,image/webp" />
                 </div>
                 <span asp-validation-for="PictureFile"></span>
             </div>

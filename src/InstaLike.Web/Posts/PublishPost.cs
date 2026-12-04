@@ -62,7 +62,13 @@ namespace InstaLike.Web.Posts
                 return Result.Failure<PostId>(text.Error);
             }
 
-            var postPicture = await _pictureStore.SaveAsync(PictureContainers.Posts, command.PictureRawBytes, cancellationToken);
+            var picture = JpegPicture.Normalize(command.PictureRawBytes, PictureSizes.Post);
+            if (picture.IsFailure)
+            {
+                return Result.Failure<PostId>(PostErrors.PictureUnsupported);
+            }
+
+            var postPicture = await _pictureStore.SaveAsync(PictureContainers.Posts, picture.Value, cancellationToken);
 
             var post = new Post(command.UserID, postPicture, text.Value);
             try

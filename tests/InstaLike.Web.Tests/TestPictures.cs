@@ -12,6 +12,17 @@ namespace InstaLike.Web.Tests
         /// </summary>
         public static byte[] GrumpyCat { get; } = ReadTestPicture("grumpy_cat.jpg");
 
+        /// <summary>
+        /// A 200 × 100 JPEG, red in its top-left quarter and blue elsewhere, useful
+        /// for testing image orientation.
+        /// </summary>
+        public static byte[] RedTopLeft { get; } = ReadTestPicture("red_top_left.jpg");
+
+        /// <summary>
+        /// A fully transparent 100 × 100 PNG.
+        /// </summary>
+        public static byte[] Transparent { get; } = ReadTestPicture("transparent.png");
+
         private static byte[] ReadTestPicture(string fileName)
         {
             using var resource = typeof(TestPictures).Assembly.GetManifestResourceStream(fileName)

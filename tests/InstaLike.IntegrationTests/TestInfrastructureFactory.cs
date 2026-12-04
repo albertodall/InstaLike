@@ -13,6 +13,7 @@ using NHibernate;
 using Respawn;
 using Respawn.Graph;
 using Serilog;
+using SkiaSharp;
 using Testcontainers.Azurite;
 using Testcontainers.MsSql;
 using Xunit;
@@ -125,6 +126,26 @@ namespace InstaLike.IntegrationTests
             await stored.CopyToAsync(content, TestContext.Current.CancellationToken);
 
             return content.ToArray();
+        }
+
+        /// <summary>
+        /// Reads the format and size of a stored picture, or returns null when the store has none with that ID.
+        /// </summary>
+        public async Task<(SKEncodedImageFormat Format, int Width, int Height)?> ReadPictureFormatAsync(string container, PictureId picture)
+        {
+            var content = await ReadPictureAsync(container, picture);
+            if (content is null)
+            {
+                return null;
+            }
+
+            using var codec = SKCodec.Create(new SKMemoryStream(content));
+            if (codec is null)
+            {
+                throw new InvalidOperationException($"The stored picture {picture.Value} cannot be decoded.");
+            }
+
+            return (codec.EncodedFormat, codec.Info.Width, codec.Info.Height);
         }
 
         /// <summary>

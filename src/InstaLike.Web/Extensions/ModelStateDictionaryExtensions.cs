@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using InstaLike.Core.SharedKernel;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
@@ -19,10 +20,18 @@ namespace InstaLike.Web.Extensions
             foreach (var single in errors)
             {
                 var field = single.Code.Split('.')[0];
-                var key = modelState.Keys.FirstOrDefault(k => k == field || k.EndsWith("." + field)) ?? string.Empty;
+                var key = modelState.Keys.FirstOrDefault(k => IsKeyOfFormField(k, field)) ?? string.Empty;
 
                 modelState.AddModelError(key, single.Description);
             }
         }
+
+        /// <summary>
+        /// Tells whether the model state key belongs to the field, alone or after a prefix, ignoring case
+        /// as model binding does: controller parameters such as "profilePictureFile" start lowercase.
+        /// </summary>
+        private static bool IsKeyOfFormField(string key, string field) =>
+            key.Equals(field, StringComparison.OrdinalIgnoreCase)
+            || key.EndsWith("." + field, StringComparison.OrdinalIgnoreCase);
     }
 }
