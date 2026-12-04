@@ -15,7 +15,7 @@ namespace InstaLike.Core.Posts
             Error.Forbidden("Post.DeleteNotAllowed", "You're not allowed to delete this post.");
 
         public static readonly Error PictureMissing =
-            Error.Validation("Picture.Missing", "Please select a picture to share together with your post.");
+            Error.Validation("PictureFile.Missing", "Please select a picture to share together with your post.");
 
         public static readonly Error PictureNotFound =
             Error.NotFound("Picture.NotFound", "The picture of this post could not be found.");
