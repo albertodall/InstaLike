@@ -35,7 +35,8 @@
                 <label for="profilePictureFile">
                     <img src="@profilePicture" alt="Your profile picture" />
                 </label>
-                <input id="profilePictureFile" type="file" name="profilePictureFile" />
+                <input id="profilePictureFile" type="file" name="profilePictureFile" accept="image/jpeg,image/png,image/gif,image/webp" />
+                @Html.ValidationMessage("profilePictureFile")
             </div>
             <div>
                 <button type="submit">Save</button>

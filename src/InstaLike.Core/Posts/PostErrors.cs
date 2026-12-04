@@ -17,6 +17,9 @@ namespace InstaLike.Core.Posts
         public static readonly Error PictureMissing =
             Error.Validation("PictureFile.Missing", "Please select a picture to share together with your post.");
 
+        public static readonly Error PictureUnsupported =
+            Error.Validation("PictureFile.Unsupported", "Please choose a JPEG, PNG, GIF or WebP picture.");
+
         public static readonly Error PictureNotFound =
             Error.NotFound("Picture.NotFound", "The picture of this post could not be found.");
 

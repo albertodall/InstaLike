@@ -13,6 +13,7 @@ using InstaLike.Web.Posts;
 using NHibernate;
 using NHibernate.Collection;
 using NHibernate.Linq;
+using SkiaSharp;
 using Serilog;
 using Xunit;
 
@@ -45,7 +46,7 @@ namespace InstaLike.IntegrationTests
                 {
                     var publishedPost = await session.GetAsync<Post>(publishCommandResult.Value, TestContext.Current.CancellationToken);
                     publishedPost.Should().NotBeNull();
-                    (await Infrastructure.ReadPictureAsync(PictureContainers.Posts, publishedPost.Picture)).Should().Equal(command.PictureRawBytes);
+                    (await Infrastructure.ReadPictureFormatAsync(PictureContainers.Posts, publishedPost.Picture)).Should().Be((SKEncodedImageFormat.Jpeg, 700, 933));
                 }
             }
         }
@@ -62,6 +63,20 @@ namespace InstaLike.IntegrationTests
 
             var command = new PublishPostCommand(author.ID, "post without a picture", []);
             (await SendAsync(command)).IsSuccess.Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task Should_Not_Publish_A_Post_With_A_Picture_In_An_Unsupported_Format()
+        {
+            var author = TestDataHelper.NewMember("textpictureauthor");
+            using (var session = Infrastructure.OpenSession())
+            {
+                await session.SaveAsync(author, TestContext.Current.CancellationToken);
+                await session.FlushAsync(TestContext.Current.CancellationToken);
+            }
+
+            var command = new PublishPostCommand(author.ID, "post with a text file as picture", "not a picture"u8.ToArray());
+            (await SendAsync(command)).Error.Should().Be(PostErrors.PictureUnsupported);
         }
 
         [Fact]

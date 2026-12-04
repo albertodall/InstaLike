@@ -9,6 +9,8 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Assets\grumpy_cat.jpg" LogicalName="grumpy_cat.jpg" />
+    <EmbeddedResource Include="Assets\red_top_left.jpg" LogicalName="red_top_left.jpg" />
+    <EmbeddedResource Include="Assets\transparent.png" LogicalName="transparent.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\InstaLike.Web\InstaLike.Web.csproj" />

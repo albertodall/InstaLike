@@ -133,7 +133,13 @@ namespace InstaLike.Web.Membership
             memberToUpdate.UpdateBiography(command.Bio);
             if (command.ProfilePicture is { Length: > 0 })
             {
-                var uploadedPicture = await _pictureStore.SaveAsync(PictureContainers.Profiles, command.ProfilePicture, cancellationToken);
+                var picture = JpegPicture.Normalize(command.ProfilePicture, PictureSizes.ProfilePicture);
+                if (picture.IsFailure)
+                {
+                    return Result.Failure(MemberErrors.ProfilePictureUnsupported);
+                }
+
+                var uploadedPicture = await _pictureStore.SaveAsync(PictureContainers.Profiles, picture.Value, cancellationToken);
                 memberToUpdate.SetProfilePicture(uploadedPicture);
             }
 

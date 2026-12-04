@@ -33,6 +33,16 @@ namespace InstaLike.Web.Tests
         }
 
         [Fact]
+        public void Should_Add_An_Error_To_A_Field_Named_With_Another_Case()
+        {
+            var sut = FormWith("Nickname", "profilePictureFile");
+
+            sut.AddModelErrors(MemberErrors.ProfilePictureUnsupported);
+
+            ErrorsOf(sut, "profilePictureFile").Should().Equal(MemberErrors.ProfilePictureUnsupported.Description);
+        }
+
+        [Fact]
         public void Should_Add_An_Error_Without_A_Field_To_The_Summary()
         {
             var sut = FormWith("Username", "Password");

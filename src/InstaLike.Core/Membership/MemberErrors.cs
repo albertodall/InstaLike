@@ -21,5 +21,8 @@ namespace InstaLike.Core.Membership
 
         public static readonly Error SurnameEmpty =
             Error.Validation("Surname.Empty", "You have to specify a proper surname. An empty string is not allowed.");
+
+        public static readonly Error ProfilePictureUnsupported =
+            Error.Validation("ProfilePictureFile.Unsupported", "Please choose a JPEG, PNG, GIF or WebP picture.");
     }
 }
