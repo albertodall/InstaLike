@@ -59,16 +59,6 @@ namespace InstaLike.Core.SharedKernel
             return ID.Equals(other.ID);
         }
 
-        public override int GetHashCode()
-        {
-            if (IsTransient())
-            {
-                return RuntimeHelpers.GetHashCode(this);
-            }
-
-            return (HashMultiplier * GetUnproxiedType().GetHashCode()) ^ ID.GetHashCode();
-        }
-
         public virtual bool Equals(EntityBase<TId>? other)
         {
             if (other is null)
@@ -87,6 +77,16 @@ namespace InstaLike.Core.SharedKernel
             }
 
             return ID.Equals(other.ID);
+        }
+
+        public override int GetHashCode()
+        {
+            if (IsTransient())
+            {
+                return RuntimeHelpers.GetHashCode(this);
+            }
+
+            return (HashMultiplier * GetUnproxiedType().GetHashCode()) ^ ID.GetHashCode();
         }
 
         public static bool operator ==(EntityBase<TId> left, EntityBase<TId> right)
