@@ -6,8 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="dbup-sqlserver" />
-    <!-- Pinned transitive dependency: the version requested by Microsoft.Data.SqlClient has known vulnerabilities. -->
-    <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="mssql\*.sql" />

@@ -33,10 +33,6 @@
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
-  <!-- Pinned transitive dependencies with known vulnerabilities in the versions requested upstream. -->
-  <ItemGroup>
-    <PackageReference Include="System.Security.Cryptography.Pkcs" />
-  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="InstaLike.IntegrationTests" />
     <InternalsVisibleTo Include="InstaLike.Web.Tests" />
