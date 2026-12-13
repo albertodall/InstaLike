@@ -14,12 +14,13 @@ namespace InstaLike.Core.Accounts
     /// <remarks>
     /// Passwords created through this type must contain at least six characters.
     /// </remarks>
-    public sealed class Password : ValueObject
+    public sealed partial class Password : ValueObject
     {
         internal const byte MinimumPasswordLength = 6;
         private const byte SaltSize = 16;
         private const byte HashSize = 32;
         private const int HashIterations = 100000;
+        private const int RegexTimeoutMilliseconds = 1000;
 
         private string HashedValue { get; }
 
@@ -114,7 +115,10 @@ namespace InstaLike.Core.Accounts
             return !string.IsNullOrEmpty(s)
                 && s.Length != 0
                 && s.Length % 4 == 0
-                && Regex.IsMatch(s, @"^[a-zA-Z0-9\+/]*={0,2}$");
+                && Base64Format().IsMatch(s);
         }
+
+        [GeneratedRegex(@"^[a-zA-Z0-9\+/]*={0,2}$", RegexOptions.None, RegexTimeoutMilliseconds)]
+        private static partial Regex Base64Format();
     }
 }

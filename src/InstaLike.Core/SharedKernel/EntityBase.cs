@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using NHibernate.Proxy;
 
@@ -59,16 +60,6 @@ namespace InstaLike.Core.SharedKernel
             return ID.Equals(other.ID);
         }
 
-        public override int GetHashCode()
-        {
-            if (IsTransient())
-            {
-                return RuntimeHelpers.GetHashCode(this);
-            }
-
-            return (HashMultiplier * GetUnproxiedType().GetHashCode()) ^ ID.GetHashCode();
-        }
-
         public virtual bool Equals(EntityBase<TId>? other)
         {
             if (other is null)
@@ -89,6 +80,16 @@ namespace InstaLike.Core.SharedKernel
             return ID.Equals(other.ID);
         }
 
+        public override int GetHashCode()
+        {
+            if (IsTransient())
+            {
+                return RuntimeHelpers.GetHashCode(this);
+            }
+
+            return (HashMultiplier * GetUnproxiedType().GetHashCode()) ^ ID.GetHashCode();
+        }
+
         public static bool operator ==(EntityBase<TId> left, EntityBase<TId> right)
         {
             return left is not null && right is not null && left.Equals(right);
@@ -101,7 +102,7 @@ namespace InstaLike.Core.SharedKernel
 
         private bool IsTransient()
         {
-            return ID == null || ID.Equals(default(TId));
+            return EqualityComparer<TId>.Default.Equals(ID, default);
         }
 
         /// <remarks>

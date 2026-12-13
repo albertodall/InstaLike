@@ -11,8 +11,10 @@ namespace InstaLike.Core.Membership
     /// Equality is case-insensitive for both the name and surname.
     /// The string representation combines them with a space.
     /// </remarks>
-    public sealed class FullName : ValueObject
+    public sealed partial class FullName : ValueObject
     {
+        private const int RegexTimeoutMilliseconds = 1000;
+
         public string Name { get; }
         public string Surname { get; }
 
@@ -43,8 +45,8 @@ namespace InstaLike.Core.Membership
 
         public static explicit operator FullName(string fullname)
         {
-            fullname = Regex.Replace(fullname, @"\s+", " ");
-            var splittedFullName = fullname.Split(new[] { ' ' }, 2);
+            fullname = Whitespace().Replace(fullname, " ");
+            var splittedFullName = fullname.Split(' ', 2);
             return Create(splittedFullName[0], splittedFullName[1]).Value;
         }
 
@@ -63,5 +65,8 @@ namespace InstaLike.Core.Membership
             yield return Name.ToUpperInvariant();
             yield return Surname.ToUpperInvariant();
         }
+
+        [GeneratedRegex(@"\s+", RegexOptions.None, RegexTimeoutMilliseconds)]
+        private static partial Regex Whitespace();
     }
 }

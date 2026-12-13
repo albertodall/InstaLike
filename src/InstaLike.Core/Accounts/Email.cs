@@ -10,9 +10,9 @@ namespace InstaLike.Core.Accounts
     /// Email values are trimmed, converted to lowercase, and checked for a basic address format
     /// when created.
     /// </remarks>
-    public sealed class Email : ValueObject<string>
+    public sealed partial class Email : ValueObject<string>
     {
-        private const string EMailValidationRegEx = @"^(.+)@(.+)$";
+        private const int RegexTimeoutMilliseconds = 1000;
 
         private Email() : base(string.Empty) { }
 
@@ -27,7 +27,7 @@ namespace InstaLike.Core.Accounts
                 return Result.Failure<Email>(AccountErrors.EmailEmpty);
             }
 
-            if (!Regex.IsMatch(input, EMailValidationRegEx))
+            if (!EmailFormat().IsMatch(input))
             {
                 return Result.Failure<Email>(AccountErrors.EmailInvalid);
             }
@@ -39,5 +39,8 @@ namespace InstaLike.Core.Accounts
         {
             return Create(email).Value;
         }
+
+        [GeneratedRegex(@"^(.+)@(.+)$", RegexOptions.None, RegexTimeoutMilliseconds)]
+        private static partial Regex EmailFormat();
     }
 }
