@@ -25,6 +25,7 @@
     <PackageVersion Include="Mocha.Analyzers" Version="16.8.2" />
     <PackageVersion Include="Mocha.Mediator" Version="16.8.2" />
     <PackageVersion Include="Mocha.Mediator.Abstractions" Version="16.8.2" />
+    <PackageVersion Include="Mocha.OpenTelemetry" Version="16.8.2" />
     <PackageVersion Include="NHibernate" Version="5.7.1" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />

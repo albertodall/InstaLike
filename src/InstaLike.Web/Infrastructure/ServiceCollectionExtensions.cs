@@ -139,13 +139,13 @@ namespace InstaLike.Web.Infrastructure
                 .WithTracing(tracing => tracing
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
-                    .AddSqlClientInstrumentation()
-                    .AddSource("Mocha.Mediator"))
+                    .AddSqlClientInstrumentation())
                 .WithMetrics(metrics => metrics
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation()
                     .AddMeter("System.Runtime"))
-                .WithLogging();
+                .WithLogging()
+                .AddMochaInstrumentation();
 
             services.Configure<OpenTelemetryLoggerOptions>(options => options.IncludeFormattedMessage = true);
 
