@@ -62,6 +62,20 @@ namespace InstaLike.Web.EndToEndTests
         }
 
         [Fact]
+        public async Task Page_Should_Show_The_Logged_In_Member()
+        {
+            using var browser = await RegisterAndLogInAsync("loggedmember");
+
+            var timeline = await browser.OpenAsync("/");
+
+            using (new AssertionScope())
+            {
+                (timeline.QuerySelector(".current-member-nickname")?.TextContent).Should().Be("loggedmember");
+                (timeline.QuerySelector(".current-member-name")?.TextContent).Should().Be("loggedmember Tester");
+            }
+        }
+
+        [Fact]
         public async Task Login_Cookie_Should_Be_Secure_Even_When_Logging_In_Over_HTTP()
         {
             await RegisterMemberAsync("cookiemember");

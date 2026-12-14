@@ -1,0 +1,9 @@
+﻿@model InstaLike.Web.Membership.CurrentMemberModel
+
+<div class="current-member">
+    <a asp-action="MyProfile" asp-controller="Member" title="User profile">
+        <img src="@Url.ProfilePicture(Model.ProfilePicture)" alt="" />
+        <span class="current-member-nickname">@Model.Nickname</span>
+        <span class="current-member-name">@Model.Name @Model.Surname</span>
+    </a>
+</div>
