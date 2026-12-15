@@ -77,13 +77,13 @@ namespace InstaLike.Web.Media
         {
             var used = usedPictures.ToHashSet();
             var deleted = 0;
-            await foreach (var picture in _pictureStore.ListUploadedBeforeAsync(container, uploadedBefore, cancellationToken))
+            var unusedPictures = _pictureStore
+                .ListUploadedBeforeAsync(container, uploadedBefore, cancellationToken)
+                .Where(picture => !used.Contains(picture));
+            await foreach (var picture in unusedPictures.WithCancellation(cancellationToken))
             {
-                if (!used.Contains(picture))
-                {
-                    await _pictureStore.TryDeleteAsync(container, picture);
-                    deleted++;
-                }
+                await _pictureStore.TryDeleteAsync(container, picture);
+                deleted++;
             }
 
             _logger.Information("Deleted {Count} unused pictures from container {Container}.", deleted, container);

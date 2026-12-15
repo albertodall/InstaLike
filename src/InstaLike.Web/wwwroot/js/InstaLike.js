@@ -5,29 +5,21 @@
 // Highlights hashtags (#string) and Users' nicknames (@string)
 // Nicknames becomes clickable, redirecting the user to the related profile page
 function highlightHashtagsAndNicknames() {
-    const nicknamePattern = new RegExp('@\\w+', 'gi');
-    const hashtagPattern = new RegExp('#\\w+', 'gi');
+    const nicknamePattern = /@\w+/gi;
+    const hashtagPattern = /#\w+/gi;
 
     $('.post-author-comment, .post-comments > li > p')
         .not('[data-highlighted]')
         .attr('data-highlighted', '')
         .each(function () {
-            var commentText = this.innerHTML;
-
-            commentText = commentText.replace(nicknamePattern, function (nickname) {
+            this.innerHTML = this.innerHTML.replace(nicknamePattern, function (nickname) {
                 return `<a class='at-nickname' href='/Member/Profile/${nickname.substring(1, nickname.length)}'>${nickname}</a>`;
             });
-
-            this.innerHTML = commentText;
         })
         .each(function () {
-            var commentText = this.innerHTML;
-
-            commentText = commentText.replace(hashtagPattern, function (hashtag) {
+            this.innerHTML = this.innerHTML.replace(hashtagPattern, function (hashtag) {
                 return `<span class='hashtag'>${hashtag}</span>`;
             });
-
-            this.innerHTML = commentText;
         });
 }
 
@@ -39,7 +31,7 @@ function showDatesInLocalTime() {
 
     $('time[datetime]').each(function () {
         const date = new Date(this.getAttribute('datetime'));
-        if (isNaN(date)) {
+        if (Number.isNaN(date.getTime())) {
             return;
         }
 
@@ -65,7 +57,7 @@ $('.form_delete_post').submit(function (e) {
 
 // Displays user's profile picture after choosing it
 $(".user-details-profile-picture input").change(function (e) {
-    if (e.target.files && e.target.files[0]) {
+    if (e.target.files?.[0]) {
         const reader = new FileReader();
 
         reader.onload = function (e) {
@@ -78,7 +70,7 @@ $(".user-details-profile-picture input").change(function (e) {
 
 // Displays picture to share after choosing it
 $(".form_post .picture-placeholder .posted-picture > input").change(function (e) {
-    if (e.target.files && e.target.files[0]) {
+    if (e.target.files?.[0]) {
         const reader = new FileReader();
 
         reader.onload = function (e) {
@@ -95,10 +87,10 @@ $(".form_post .picture-placeholder .posted-picture > input").change(function (e)
 $(document).on('submit', '.form_comment', function (e) {
     e.preventDefault();
 
-    var form = $(this),
-        postId = form.find('#PostID').val(),
-        comment = form.find('#comment'),
-        commentText = comment.val();
+    const form = $(this);
+    const postId = form.find('#PostID').val();
+    const comment = form.find('#comment');
+    const commentText = comment.val();
 
     if (!commentText) {
         return false;
@@ -232,12 +224,12 @@ $('.older-posts').each(function () {
 $(document).on('click', '.like-button', function (e) {
     e.preventDefault();
 
-    var likeButton = $(this),
-        likesMarkup = likeButton.next('strong').find('.likes-count'),
-        likes = parseInt(likesMarkup.html()),
-        postId = likeButton.attr('data-post-id');
+    const likeButton = $(this);
+    const likesMarkup = likeButton.next('strong').find('.likes-count');
+    const likes = Number.parseInt(likesMarkup.html(), 10);
+    const postId = likeButton.attr('data-post-id');
 
-    var endpoint = likeButton.hasClass('post-liked') ? '/Post/Dislike' : '/Post/Like';
+    const endpoint = likeButton.hasClass('post-liked') ? '/Post/Dislike' : '/Post/Like';
 
     likeButton.siblings('.like-error').remove();
 
@@ -256,11 +248,11 @@ $(document).on('click', '.like-button', function (e) {
 $('.popup-link').click(function (e) {
     e.preventDefault();
 
-    var popup = $('.popup'),
-        popupContent = $('.popup-content');
+    const popup = $('.popup');
+    const popupContent = $('.popup-content');
 
-    var link = $(this),
-        url = link.attr('data-ajax-url');
+    const link = $(this);
+    const url = link.attr('data-ajax-url');
 
     $.get(url, function (response) {
         popupContent.empty().append(response);
@@ -316,12 +308,12 @@ $('.form_post .tags').on('click', '.tag', function (e) {
 
 // Removes the tag only as a whole word, together with the space before it: '#cat' leaves '#category' alone.
 function withoutTag(text, tag) {
-    const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return text.replace(new RegExp(`(^|\\s+)${escapedTag}(?=\\s|$)`), '').trim();
+    const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+    return text.replace(new RegExp(String.raw`(^|\s+)${escapedTag}(?=\s|$)`), '').trim();
 }
 
 function suggestTags(formData) {
-    var tagList = $('.form_post ul');
+    const tagList = $('.form_post ul');
     $.ajax({
         type: 'POST',
         url: '/Post/Autotag',

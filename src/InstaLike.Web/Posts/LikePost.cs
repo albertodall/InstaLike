@@ -61,10 +61,10 @@ namespace InstaLike.Web.Posts
             }
             catch (ADOException ex)
             {
-                logger.Error("Failed to put a 'Like' on post {PostID} by user {UserID}. Error message: {ErrorMessage}",
+                logger.Error(ex,
+                    "Failed to put a 'Like' on post {PostID} by user {UserID}.",
                     command.PostID,
-                    command.UserID,
-                    ex.Message);
+                    command.UserID);
 
                 return Result.Failure(LikeNotSaved);
             }

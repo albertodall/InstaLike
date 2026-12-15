@@ -145,9 +145,9 @@ namespace InstaLike.Web.Membership
             }
             catch (ADOException ex)
             {
-                _logger.Error("Error during registration of member {Nickname}. Error message: {ErrorMessage}",
-                    command.Nickname,
-                    ex.Message);
+                _logger.Error(ex,
+                    "Error during registration of member {Nickname}.",
+                    command.Nickname);
 
                 return Result.Failure<MemberId>(DataErrors.SaveFailed(ex.Message));
             }

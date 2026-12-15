@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Mocha.Mediator;
 using NHibernate;
 using Serilog;
@@ -12,6 +13,7 @@ namespace InstaLike.Web.Posts
     public sealed class DeleteCommentModel
     {
         public required PostId PostID { get; set; }
+        [BindRequired]
         public Guid CommentID { get; set; }
     }
 

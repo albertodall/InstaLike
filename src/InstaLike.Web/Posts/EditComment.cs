@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using InstaLike.Core.Posts;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Mocha.Mediator;
 using NHibernate;
 using Serilog;
@@ -13,6 +14,7 @@ namespace InstaLike.Web.Posts
     public sealed class EditCommentModel
     {
         public required PostId PostID { get; set; }
+        [BindRequired]
         public Guid CommentID { get; set; }
         public string CommentText { get; set; } = string.Empty;
     }
@@ -75,11 +77,11 @@ namespace InstaLike.Web.Posts
             }
             catch (ADOException ex)
             {
-                _logger.Error("Failed to edit comment {CommentID} on post {PostID} for user {UserID}. Error message: {ErrorMessage}",
+                _logger.Error(ex,
+                    "Failed to edit comment {CommentID} on post {PostID} for user {UserID}.",
                     command.CommentID,
                     command.PostID,
-                    command.UserID,
-                    ex.Message);
+                    command.UserID);
 
                 return Result.Failure(DataErrors.SaveFailed(ex.Message));
             }

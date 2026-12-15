@@ -1,7 +1,7 @@
 ﻿@model PostDetailModel
 
-<form method="post" class="form_comment" role="form" asp-action="PublishComment" asp-controller="Post" asp-antiforgery="true">
-    <input asp-for="PostID" />
-    <input type="text" name="comment" id="comment" placeholder="Add your comment..." />
+<form method="post" class="form_comment" asp-action="PublishComment" asp-controller="Post" asp-antiforgery="true">
+    <input asp-for="PostID" type="hidden" />
+    <input type="text" name="comment" id="comment" aria-label="Comment" placeholder="Add your comment..." />
     <button type="submit" value="Send">Send</button>
 </form>

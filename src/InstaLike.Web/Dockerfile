@@ -15,11 +15,11 @@ COPY ["src/InstaLike.Core/InstaLike.Core.csproj", "src/InstaLike.Core/"]
 RUN dotnet restore "src/InstaLike.Web/InstaLike.Web.csproj"
 COPY . .
 WORKDIR "/source/src/InstaLike.Web"
-RUN dotnet build "InstaLike.Web.csproj" -c $BUILD_CONFIGURATION --no-restore -o /app/build
+RUN dotnet build "InstaLike.Web.csproj" -c "$BUILD_CONFIGURATION" --no-restore -o /app/build
 
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
-RUN dotnet publish "InstaLike.Web.csproj" -c $BUILD_CONFIGURATION --no-restore -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "InstaLike.Web.csproj" -c "$BUILD_CONFIGURATION" --no-restore -o /app/publish /p:UseAppHost=false
 
 FROM base AS final
 WORKDIR /app

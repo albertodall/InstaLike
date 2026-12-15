@@ -149,10 +149,10 @@ namespace InstaLike.Web.Membership
             }
             catch (ADOException ex)
             {
-                _logger.Error("Error updating the profile of member [{Nickname}({MemberID})]. Error message: {ErrorMessage}",
+                _logger.Error(ex,
+                    "Error updating the profile of member [{Nickname}({MemberID})].",
                     command.Nickname,
-                    command.MemberID,
-                    ex.Message);
+                    command.MemberID);
 
                 return Result.Failure(DataErrors.SaveFailed(ex.Message));
             }

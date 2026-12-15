@@ -78,9 +78,9 @@ namespace InstaLike.Web.Posts
             }
             catch (ADOException ex)
             {
-                _logger.Error("Failed to publish a post for user {UserID}. Error message: {ErrorMessage}",
-                    command.UserID,
-                    ex.Message);
+                _logger.Error(ex,
+                    "Failed to publish a post for user {UserID}.",
+                    command.UserID);
 
                 return Result.Failure<PostId>(DataErrors.SaveFailed(ex.Message));
             }

@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Security.Claims;
 using System.Threading.Tasks;
 using InstaLike.Web.Extensions;
@@ -143,13 +142,13 @@ namespace InstaLike.Web.Accounts
                 });
         }
 
-        private static IEnumerable<Claim> GetMemberClaims(Guid memberID, Guid securityStamp)
+        private static Claim[] GetMemberClaims(Guid memberID, Guid securityStamp)
         {
-            return new List<Claim>
-            {
+            return
+            [
                 new Claim(ClaimTypes.NameIdentifier, memberID.ToString(), ClaimValueTypes.String),
                 new Claim(SecurityStampValidator.ClaimType, securityStamp.ToString(), ClaimValueTypes.String)
-            };
+            ];
         }
     }
 }

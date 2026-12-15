@@ -17,7 +17,7 @@
             <div class="picture-placeholder">
                 <div class="posted-picture">
                     <label asp-for="PictureFile">
-                        <img src="@picture" alt="Image to be published" />
+                        <img src="@picture" alt="Choose the file to publish" />
                     </label>
                     <input asp-for="PictureFile" type="file" accept="image/jpeg,image/png,image/gif,image/webp" />
                 </div>
@@ -25,7 +25,7 @@
             </div>
 
             <div>
-                <textarea asp-for="Text" rows="3" placeholder="Write a comment for your post..."></textarea>
+                <textarea asp-for="Text" rows="3" aria-label="Post text" placeholder="Say something about your post..."></textarea>
                 <span asp-validation-for="Text"></span>
             </div>
 

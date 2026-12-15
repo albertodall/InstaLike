@@ -24,7 +24,7 @@
                 @{
                     var senderProfilePicture = Url.ProfilePicture(notification.SenderProfilePicture);
                 }
-                <img src="@senderProfilePicture" alt="Sender's profile picture" />
+                <img src="@senderProfilePicture" alt="" />
                 <a href="@Url.Action("Profile", "Member", new { @id = notification.SenderNickname})">
                     @notification.SenderNickname
                 </a>

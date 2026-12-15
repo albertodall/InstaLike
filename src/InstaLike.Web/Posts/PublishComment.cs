@@ -62,10 +62,10 @@ namespace InstaLike.Web.Posts
             }
             catch (ADOException ex)
             {
-                _logger.Error("Failed to save comment to post {PostID} written by user {UserID}. Error message: {ErrorMessage}",
+                _logger.Error(ex,
+                    "Failed to save comment to post {PostID} written by user {UserID}.",
                     command.PostID,
-                    command.UserID,
-                    ex.Message);
+                    command.UserID);
 
                 return Result.Failure<Guid>(DataErrors.SaveFailed(ex.Message));
             }

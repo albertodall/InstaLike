@@ -7,7 +7,7 @@
         @{
             var profilePicture = Url.ProfilePicture(Model.AuthorProfilePicture);
         }
-        <img src="@profilePicture" alt="User's profile picture" />
+        <img src="@profilePicture" alt="" />
 
         <a asp-action="Profile" asp-controller="Member" asp-route-id="@Model.AuthorNickName">
             @Model.AuthorNickName
@@ -20,7 +20,7 @@
         @{
             var postPicture = Url.PostPicture(Model.Picture);
         }
-        <img class="image-timeline" src="@postPicture" alt="Post picture" />
+        <img class="image-timeline" src="@postPicture" alt="Post by @Model.AuthorNickName" />
     </a>
 
     <div>

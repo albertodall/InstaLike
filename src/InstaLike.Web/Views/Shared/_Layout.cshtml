@@ -12,7 +12,7 @@
     <div class="main">
         <vc:current-member />
         <header>
-            <a href="/"></a>
+            <a href="/" aria-label="InstaLike home"></a>
         </header>
         <div class="user">
             <partial name="~/Views/Shared/_LoginPartial.cshtml" />
@@ -26,7 +26,7 @@
     </div>
 
     <div class="popup">
-        <a class="popup-close" href="#">&times;</a>
+        <a class="popup-close" href="#" aria-label="Close">&times;</a>
         <div class="popup-content"></div>
     </div>
     <environment include="Development">
@@ -41,6 +41,6 @@
         </script>
     </environment>
     <script type="text/javascript" src="~/js/InstaLike.js" asp-append-version="true"></script>
-    @RenderSection("Scripts", required: false)
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

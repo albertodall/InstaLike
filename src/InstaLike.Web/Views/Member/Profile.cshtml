@@ -11,7 +11,7 @@
         @{
             var profilePicture = Url.ProfilePicture(Model.ProfilePicture);
         }
-        <img src="@profilePicture" alt="User's profile picture" />
+        <img src="@profilePicture" alt="" />
 
         <div class="user-profile-details">
             <h1>@Model.Nickname</h1>
@@ -37,15 +37,15 @@
         @if (User.Identity != null && User.Identity.IsAuthenticated)
         {
             <ul>
-                <li>@Model.NumberOfPosts <label>post</label></li>
+                <li>@Model.NumberOfPosts <span>post</span></li>
                 <li>
                     <a asp-action="Followers" asp-controller="Member" asp-route-id="@Model.Nickname" class="popup-link" data-ajax-url="@Url.Action("Followers", "Member", new { id = Model.Nickname })">
-                        @Model.NumberOfFollowers <label>followers</label>
+                        @Model.NumberOfFollowers <span>followers</span>
                     </a>
                 </li>
                 <li>
                     <a asp-action="Following" asp-controller="Member" asp-route-id="@Model.Nickname" class="popup-link" data-ajax-url="@Url.Action("Following", "Member", new { id = Model.Nickname })">
-                        @Model.NumberOfFollows <label>following</label>
+                        @Model.NumberOfFollows <span>following</span>
                     </a>
                 </li>
             </ul>
@@ -78,7 +78,7 @@
             {
                 var postPicture = Url.PostPicture(thumbnail.Picture);
                 <a asp-action="Detail" asp-controller="Post" asp-route-id="@thumbnail.PostID">
-                    <img src="@postPicture" alt="Post picture thumbnail" />
+                    <img src="@postPicture" alt="Post by @Model.Nickname" />
                 </a>
             }
         }

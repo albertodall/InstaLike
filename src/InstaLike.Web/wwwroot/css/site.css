@@ -885,7 +885,7 @@ textarea {
             text-decoration: none;
         }
 
-        .user-profile-stats li label {
+        .user-profile-stats li span {
             display: block;
             font-size: 12px;
             opacity: 0.6;

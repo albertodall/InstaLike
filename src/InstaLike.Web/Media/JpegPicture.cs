@@ -40,6 +40,8 @@ namespace InstaLike.Web.Media
             var scale = Math.Min(1d, (double)longestSide / Math.Max(uprightWidth, uprightHeight));
             var width = Math.Max(1, (int)Math.Round(uprightWidth * scale));
             var height = Math.Max(1, (int)Math.Round(uprightHeight * scale));
+            var storedWidth = widthAndHeightSwapped ? height : width;
+            var storedHeight = widthAndHeightSwapped ? width : height;
 
             using var decoded = DecodePictureScaledBy(codec, scale);
             if (decoded is null)
@@ -53,7 +55,7 @@ namespace InstaLike.Web.Media
             TurnUpright(surface.Canvas, codec.EncodedOrigin, width, height);
             surface.Canvas.DrawImage(
                 image,
-                widthAndHeightSwapped ? SKRect.Create(height, width) : SKRect.Create(width, height),
+                SKRect.Create(storedWidth, storedHeight),
                 new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
 
             using var resized = surface.Snapshot();

@@ -152,10 +152,10 @@ namespace InstaLike.Web.Posts
             }
             catch (ADOException ex)
             {
-                _logger.Error("Failed to edit post {PostID} for user {UserID}. Error message: {ErrorMessage}",
+                _logger.Error(ex,
+                    "Failed to edit post {PostID} for user {UserID}.",
                     command.PostID,
-                    command.UserID,
-                    ex.Message);
+                    command.UserID);
 
                 return Result.Failure<PostId>(DataErrors.SaveFailed(ex.Message));
             }
