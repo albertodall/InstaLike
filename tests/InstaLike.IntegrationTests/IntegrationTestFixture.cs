@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading.Tasks;
 using Mocha.Mediator;
 using Xunit;
 
@@ -19,7 +20,11 @@ namespace InstaLike.IntegrationTests
             await Infrastructure.ResetAsync();
         }
 
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        public ValueTask DisposeAsync()
+        {
+            GC.SuppressFinalize(this);
+            return ValueTask.CompletedTask;
+        }
 
         /// <summary>
         /// Sends the command in a session of its own, like a single request.

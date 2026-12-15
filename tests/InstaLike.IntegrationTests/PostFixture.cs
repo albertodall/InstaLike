@@ -669,7 +669,7 @@ namespace InstaLike.IntegrationTests
             {
                 using (new AssertionScope())
                 {
-                    var editedPost = session.Load<Post>(post.ID);
+                    var editedPost = await session.LoadAsync<Post>(post.ID, TestContext.Current.CancellationToken);
                     editedPost.Text.Value.Should().Be("edited text on post 1");
                     editedPost.Picture.Should().NotBe(post.Picture, "stored pictures are never overwritten");
                     editResult.IsSuccess.Should().BeTrue();
@@ -698,7 +698,7 @@ namespace InstaLike.IntegrationTests
             {
                 using (new AssertionScope())
                 {
-                    var editedPost = session.Load<Post>(post.ID);
+                    var editedPost = await session.LoadAsync<Post>(post.ID, TestContext.Current.CancellationToken);
                     editResult.IsSuccess.Should().BeTrue();
                     editedPost.Text.Value.Should().Be("edited text");
                     editedPost.Picture.Should().Be(picture);

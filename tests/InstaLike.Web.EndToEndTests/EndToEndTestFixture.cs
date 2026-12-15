@@ -29,7 +29,11 @@ namespace InstaLike.Web.EndToEndTests
             await Application.ResetDatabaseAsync();
         }
 
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        public ValueTask DisposeAsync()
+        {
+            GC.SuppressFinalize(this);
+            return ValueTask.CompletedTask;
+        }
 
         /// <summary>
         /// Registers a member with the nickname, logs them in and returns their browser.
