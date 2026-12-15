@@ -17,15 +17,13 @@ BEGIN
 
 	ALTER TABLE [dbo].[Notification] ADD CONSTRAINT [DF_Notification_Message] DEFAULT ('') FOR [Message]
 
-	ALTER TABLE [dbo].[Notification] ADD CONSTRAINT [DF_Notification_Read] DEFAULT ((0)) FOR [ReadByRecipient]
+	ALTER TABLE [dbo].[Notification] ADD CONSTRAINT [DF_Notification_Read] DEFAULT (0) FOR [ReadByRecipient]
 
 	ALTER TABLE [dbo].[Notification] ADD CONSTRAINT [DF_Notification_NotificationDate] DEFAULT (sysdatetimeoffset()) FOR [NotificationDate]
 
 	ALTER TABLE [dbo].[Notification] WITH CHECK ADD CONSTRAINT [FK_Recipient_Notification] FOREIGN KEY([RecipientID]) REFERENCES [dbo].[Member] ([ID])
-	ALTER TABLE [dbo].[Notification] CHECK CONSTRAINT [FK_Recipient_Notification]
 
 	ALTER TABLE [dbo].[Notification] WITH CHECK ADD CONSTRAINT [FK_Sender_Notification] FOREIGN KEY([SenderID]) REFERENCES [dbo].[Member] ([ID])
-	ALTER TABLE [dbo].[Notification] CHECK CONSTRAINT [FK_Sender_Notification]
 
 	CREATE NONCLUSTERED INDEX [IX_Notification_Recipient] ON [dbo].[Notification]
 	(

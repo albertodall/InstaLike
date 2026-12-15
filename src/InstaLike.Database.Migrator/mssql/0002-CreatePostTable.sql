@@ -26,5 +26,4 @@ BEGIN
 	ALTER TABLE [dbo].[Post] ADD CONSTRAINT [DF_Post_PostGuid] DEFAULT (newsequentialid()) FOR [PostGuid]
 
 	ALTER TABLE [dbo].[Post] WITH CHECK ADD CONSTRAINT [FK_Member_Post] FOREIGN KEY([MemberID]) REFERENCES [dbo].[Member] ([ID])
-	ALTER TABLE [dbo].[Post] CHECK CONSTRAINT [FK_Member_Post]
 END

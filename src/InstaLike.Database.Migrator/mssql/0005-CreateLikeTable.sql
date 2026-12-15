@@ -16,8 +16,6 @@ BEGIN
 	ALTER TABLE [dbo].[Like] ADD CONSTRAINT [DF_Like_LikeDate] DEFAULT (sysdatetimeoffset()) FOR [LikeDate]
 
 	ALTER TABLE [dbo].[Like] WITH CHECK ADD CONSTRAINT [FK_Post_Like] FOREIGN KEY([PostID]) REFERENCES [dbo].[Post] ([ID])
-	ALTER TABLE [dbo].[Like] CHECK CONSTRAINT [FK_Post_Like]
 
 	ALTER TABLE [dbo].[Like] WITH CHECK ADD CONSTRAINT [FK_Member_Like] FOREIGN KEY([MemberID]) REFERENCES [dbo].[Member] ([ID])
-	ALTER TABLE [dbo].[Like] CHECK CONSTRAINT [FK_Member_Like]
 END

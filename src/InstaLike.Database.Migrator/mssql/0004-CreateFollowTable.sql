@@ -31,10 +31,8 @@ BEGIN
 	ALTER TABLE [dbo].[Follow] ADD CONSTRAINT [DF_Follow_FollowDate] DEFAULT (sysdatetimeoffset()) FOR [FollowDate]
 
 	ALTER TABLE [dbo].[Follow] WITH CHECK ADD CONSTRAINT [FK_Follower_Follow] FOREIGN KEY([FollowerID]) REFERENCES [dbo].[Follower] ([ID])
-	ALTER TABLE [dbo].[Follow] CHECK CONSTRAINT [FK_Follower_Follow]
 
 	ALTER TABLE [dbo].[Follow] WITH CHECK ADD CONSTRAINT [FK_Member_Following] FOREIGN KEY([FollowedID]) REFERENCES [dbo].[Member] ([ID])
-	ALTER TABLE [dbo].[Follow] CHECK CONSTRAINT [FK_Member_Following]
 
 	CREATE NONCLUSTERED INDEX [IX_Follow_Followed] ON [dbo].[Follow]
 	(

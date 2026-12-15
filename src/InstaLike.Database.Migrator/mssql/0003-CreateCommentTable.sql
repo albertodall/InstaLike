@@ -19,10 +19,8 @@ BEGIN
 	ALTER TABLE [dbo].[Comment] ADD CONSTRAINT [DF_Comment_DateTime] DEFAULT (sysdatetimeoffset()) FOR [CommentDate]
 
 	ALTER TABLE [dbo].[Comment] WITH CHECK ADD CONSTRAINT [FK_Post_Comment] FOREIGN KEY([PostID]) REFERENCES [dbo].[Post] ([ID])
-	ALTER TABLE [dbo].[Comment] CHECK CONSTRAINT [FK_Post_Comment]
 
 	ALTER TABLE [dbo].[Comment] WITH CHECK ADD CONSTRAINT [FK_Member_Comment] FOREIGN KEY([MemberID]) REFERENCES [dbo].[Member] ([ID])
-	ALTER TABLE [dbo].[Comment] CHECK CONSTRAINT [FK_Member_Comment]
 
 	CREATE NONCLUSTERED INDEX [IX_Comment_Post] ON [dbo].[Comment]
 	(

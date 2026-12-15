@@ -10,7 +10,11 @@ COPY ["src/InstaLike.Database.Migrator/InstaLike.Database.Migrator.csproj", "src
 RUN dotnet restore "src/InstaLike.Database.Migrator/InstaLike.Database.Migrator.csproj"
 COPY . .
 WORKDIR "/source/src/InstaLike.Database.Migrator"
-RUN dotnet publish "InstaLike.Database.Migrator.csproj" -c $BUILD_CONFIGURATION --no-restore -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "InstaLike.Database.Migrator.csproj" \
+    -c "$BUILD_CONFIGURATION" \
+    --no-restore \
+    -o /app/publish \
+    /p:UseAppHost=false
 
 FROM base AS final
 WORKDIR /app
