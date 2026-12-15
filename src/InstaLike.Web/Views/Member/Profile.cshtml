@@ -37,10 +37,10 @@
         @if (User.Identity != null && User.Identity.IsAuthenticated)
         {
             <ul>
-                <li>@Model.NumberOfPosts <span>post</span></li>
+                <li>@Model.NumberOfPosts <span>@("post".ToQuantity(Model.NumberOfPosts, ShowQuantityAs.None))</span></li>
                 <li>
                     <a asp-action="Followers" asp-controller="Member" asp-route-id="@Model.Nickname" class="popup-link" data-ajax-url="@Url.Action("Followers", "Member", new { id = Model.Nickname })">
-                        @Model.NumberOfFollowers <span>followers</span>
+                        @Model.NumberOfFollowers <span>@("follower".ToQuantity(Model.NumberOfFollowers, ShowQuantityAs.None))</span>
                     </a>
                 </li>
                 <li>
@@ -54,13 +54,13 @@
         {
             <ul>
                 <li>
-                    <strong>@Model.NumberOfPosts</strong> post
+                    <strong>@Model.NumberOfPosts</strong> @("post".ToQuantity(Model.NumberOfPosts, ShowQuantityAs.None))
                 </li>
                 <li>
-                    <strong>@Model.NumberOfFollowers</strong> followers
+                    <strong>@Model.NumberOfFollowers</strong> @("follower".ToQuantity(Model.NumberOfFollowers, ShowQuantityAs.None))
                 </li>
                 <li>
-                    Followed by <strong>@Model.NumberOfFollows</strong> people
+                    Followed by <strong>@Model.NumberOfFollows</strong> @("person".ToQuantity(Model.NumberOfFollows, ShowQuantityAs.None))
                 </li>
             </ul>
         }
@@ -73,7 +73,7 @@
         }
         else
         {
-            <p>Latest @(Model.RecentPosts.Length) post by @(Model.Nickname)</p>
+            <p>Latest @("post".ToQuantity(Model.RecentPosts.Length)) by @(Model.Nickname)</p>
             foreach (var thumbnail in Model.RecentPosts)
             {
                 var postPicture = Url.PostPicture(thumbnail.Picture);
