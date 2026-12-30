@@ -48,6 +48,20 @@ namespace InstaLike.Core.Tests
         }
 
         [Fact]
+        public void Member_Should_Keep_A_First_Name_Made_Of_Two_Words()
+        {
+            var sut = CreateTestMember();
+
+            sut.ChangeFullName(FullName.Create("Pier Maria", "Rossi").Value);
+
+            using (new AssertionScope())
+            {
+                sut.FullName.Name.Should().Be("Pier Maria");
+                sut.FullName.Surname.Should().Be("Rossi");
+            }
+        }
+
+        [Fact]
         public void Member_Should_Update_Biography()
         {
             var sut = CreateTestMember();

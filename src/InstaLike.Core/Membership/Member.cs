@@ -17,7 +17,7 @@ namespace InstaLike.Core.Membership
             : base(MemberId.New())
         {
             _nickname = nickname;
-            _fullName = fullName;
+            FullName = fullName;
             Biography = biography;
             RegistrationDate = DateTimeOffset.UtcNow;
         }
@@ -29,12 +29,7 @@ namespace InstaLike.Core.Membership
             protected set => _nickname = value;
         }
 
-        private string _fullName;
-        public virtual FullName FullName
-        {
-            get => (FullName)_fullName;
-            protected set => _fullName = value;
-        }
+        public virtual FullName FullName { get; protected set; }
 
         public virtual PictureId? ProfilePicture { get; protected set; }
         public virtual string Biography { get; protected set; }

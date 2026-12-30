@@ -53,6 +53,25 @@ namespace InstaLike.IntegrationTests
         }
 
         [Fact]
+        public async Task Should_Register_A_Member_With_A_First_Name_Made_Of_Two_Words()
+        {
+            var command = new RegisterMemberCommand("pmrossi", "Pier Maria", "Rossi", "password", "pmrossi@acme.com", "Owner of Torrechiara Castle", null);
+
+            var registrationResult = await SendAsync(command);
+
+            registrationResult.IsSuccess.Should().BeTrue();
+            using (var session = Infrastructure.OpenSession())
+            {
+                var registeredMember = await session.GetAsync<Member>(registrationResult.Value, TestContext.Current.CancellationToken);
+                using (new AssertionScope())
+                {
+                    registeredMember.FullName.Name.Should().Be("Pier Maria");
+                    registeredMember.FullName.Surname.Should().Be("Rossi");
+                }
+            }
+        }
+
+        [Fact]
         public async Task Should_Register_A_Member_Without_A_Profile_Picture()
         {
             var command = new RegisterMemberCommand("nopictureuser", "nopicture", "user", "password", "nopictureuser@acme.com", "bio", null);
