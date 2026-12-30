@@ -139,7 +139,7 @@ namespace InstaLike.Web.Posts
                         CommentID = commentEntity.ID,
                         PostID = commentEntity.Post.ID,
                         AuthorID = commentEntity.AuthorID,
-                        AuthorNickName = commentAuthor.Nickname,
+                        AuthorNickName = commentAuthor.Nickname.Value,
                         Text = commentEntity.Text,
                         CommentDate = commentEntity.CommentDate
                     })
@@ -175,7 +175,7 @@ namespace InstaLike.Web.Posts
                     .SelectInto(u => new PostAuthor
                     {
                         ID = u.ID,
-                        Nickname = u.Nickname,
+                        Nickname = u.Nickname.Value,
                         ProfilePicture = u.ProfilePicture
                     })
                     .Future<PostAuthor>();

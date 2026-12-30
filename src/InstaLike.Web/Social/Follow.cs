@@ -5,7 +5,6 @@ using InstaLike.Core.SharedKernel;
 using InstaLike.Core.Social;
 using Mocha.Mediator;
 using NHibernate;
-using NHibernate.Criterion;
 using Serilog;
 
 namespace InstaLike.Web.Social
@@ -36,7 +35,7 @@ namespace InstaLike.Web.Social
         public async ValueTask<Result> HandleAsync(FollowCommand command, CancellationToken cancellationToken)
         {
             var followedID = await _session.QueryOver<Member>()
-                .Where(Restrictions.Eq("Nickname", command.FollowedNickname))
+                .Where(m => m.Nickname.Value == command.FollowedNickname)
                 .Select(u => u.ID)
                 .SingleOrDefaultAsync<MemberId?>(cancellationToken);
             if (followedID is null)

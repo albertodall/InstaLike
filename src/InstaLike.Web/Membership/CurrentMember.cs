@@ -47,7 +47,7 @@ namespace InstaLike.Web.Membership
                 .Where(m => m.ID == query.MemberID)
                 .SelectInto(m => new CurrentMemberModel
                 {
-                    Nickname = m.Nickname,
+                    Nickname = m.Nickname.Value,
                     Name = m.FullName.Name,
                     Surname = m.FullName.Surname,
                     ProfilePicture = m.ProfilePicture

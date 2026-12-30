@@ -71,11 +71,11 @@ namespace InstaLike.Web.Membership
             using (var tx = _session.BeginTransaction())
             {
                 var memberProfileQuery = _session.QueryOver<Member>()
-                    .Where(Restrictions.Eq("Nickname", query.Nickname))
+                    .Where(m => m.Nickname.Value == query.Nickname)
                     .SelectInto(m => new MemberProfileModel
                     {
                         MemberID = m.ID,
-                        Nickname = m.Nickname,
+                        Nickname = m.Nickname.Value,
                         Name = m.FullName.Name,
                         Surname = m.FullName.Surname,
                         Bio = m.Biography,

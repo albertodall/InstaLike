@@ -16,18 +16,13 @@ namespace InstaLike.Core.Membership
         private Member(Nickname nickname, FullName fullName, string biography)
             : base(MemberId.New())
         {
-            _nickname = nickname;
+            Nickname = nickname;
             FullName = fullName;
             Biography = biography;
             RegistrationDate = DateTimeOffset.UtcNow;
         }
 
-        private string _nickname;
-        public virtual Nickname Nickname
-        {
-            get => (Nickname)_nickname;
-            protected set => _nickname = value;
-        }
+        public virtual Nickname Nickname { get; protected set; }
 
         public virtual FullName FullName { get; protected set; }
 

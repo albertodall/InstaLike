@@ -37,7 +37,7 @@ namespace InstaLike.Web.Membership
 
             var nickname = await _session.QueryOver<Member>()
                 .Where(m => m.ID == query.MemberID)
-                .Select(m => m.Nickname)
+                .Select(m => m.Nickname.Value)
                 .SingleOrDefaultAsync<string>(cancellationToken);
 
             await tx.CommitAsync(cancellationToken);

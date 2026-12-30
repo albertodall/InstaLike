@@ -15,15 +15,17 @@ namespace InstaLike.Web.Data.Mapping
 
             Map(p => p.Biography).AnsiString(500)
                 .Not.Nullable();
-            Map(p => p.Nickname).AnsiString(20)
-                .Access.CamelCaseField(Prefix.Underscore)
-                .Not.Nullable();
             Map(p => p.RegistrationDate)
                 .Not.Nullable();
             Map(p => p.ProfilePicture)
                 .CustomType<TypedIdType<PictureId>>()
                 .Column("ProfilePictureGuid")
                 .Nullable();
+
+            Component(p => p.Nickname, m =>
+            {
+                m.Map(p => p.Value).Column("Nickname").AnsiString(20).Not.Nullable();
+            });
 
             Component(p => p.FullName, m =>
             {

@@ -61,19 +61,21 @@ namespace InstaLike.IntegrationTests
             }
         }
 
-        [Fact]
-        public async Task Should_Not_Find_The_Profile_Of_A_Missing_Member()
+        [Theory]
+        [InlineData("nobody")]
+        [InlineData("a-nickname-that-is-too-long")]
+        public async Task Should_Not_Find_The_Profile_Of_A_Missing_Member(string nickname)
         {
             Result<MemberProfileModel> result;
 
-            var query = new MemberProfileQuery(MemberId.New(), "nobody", 3);
+            var query = new MemberProfileQuery(MemberId.New(), nickname, 3);
             using (var session = Infrastructure.OpenStatelessSession())
             {
                 var sut = new MemberProfileQueryHandler(session, Log.Logger);
                 result = await sut.HandleAsync(query, TestContext.Current.CancellationToken);
             }
 
-            result.Error.Should().Be(MemberErrors.NotFound("nobody"));
+            result.Error.Should().Be(MemberErrors.NotFound(nickname));
         }
 
         [Fact]

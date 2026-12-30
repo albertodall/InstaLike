@@ -77,7 +77,7 @@ namespace InstaLike.Web.Notifications
                     .SelectInto(() => new NotificationModel
                     {
                         ID = notification.ID,
-                        SenderNickname = sender.Nickname,
+                        SenderNickname = sender.Nickname.Value,
                         SenderProfilePicture = sender.ProfilePicture,
                         Kind = notification.Kind,
                         PostID = notification.PostID,

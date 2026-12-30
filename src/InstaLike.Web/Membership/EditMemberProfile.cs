@@ -6,7 +6,6 @@ using InstaLike.Web.Data;
 using InstaLike.Web.Media;
 using Mocha.Mediator;
 using NHibernate;
-using NHibernate.Criterion;
 using Serilog;
 
 namespace InstaLike.Web.Membership
@@ -53,7 +52,7 @@ namespace InstaLike.Web.Membership
                     .Where(m => m.ID == query.MemberID)
                     .SelectInto(m => new EditMemberProfileModel
                     {
-                        Nickname = m.Nickname,
+                        Nickname = m.Nickname.Value,
                         Name = m.FullName.Name,
                         Surname = m.FullName.Surname,
                         Bio = m.Biography,
@@ -167,7 +166,7 @@ namespace InstaLike.Web.Membership
         private async Task<Result> CheckNicknameAvailabilityAsync(MemberId memberID, Nickname nickname, CancellationToken cancellationToken)
         {
             var otherMembersWithNickname = await _session.QueryOver<Member>()
-                .Where(Restrictions.Eq("Nickname", nickname.Value))
+                .Where(m => m.Nickname.Value == nickname.Value)
                 .And(m => m.ID != memberID)
                 .RowCountAsync(cancellationToken);
 

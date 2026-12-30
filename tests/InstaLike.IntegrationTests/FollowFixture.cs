@@ -1,6 +1,7 @@
 ﻿using System.Threading.Tasks;
 using FluentAssertions;
 using FluentAssertions.Execution;
+using InstaLike.Core.Membership;
 using InstaLike.Core.SharedKernel;
 using InstaLike.Core.Social;
 using InstaLike.Web.Social;
@@ -129,6 +130,36 @@ namespace InstaLike.IntegrationTests
             }
 
             (await SendAsync(new FollowCommand(followerUser.ID, "nobody"))).IsSuccess.Should().BeFalse();
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("a-nickname-that-is-too-long")]
+        public async Task Should_Not_Find_The_Member_To_Follow_Or_Unfollow_When_The_Nickname_Is_Not_Valid(string nickname)
+        {
+            var memberID = MemberId.New();
+
+            using (new AssertionScope())
+            {
+                (await SendAsync(new FollowCommand(memberID, nickname))).Error.Should().Be(MemberErrors.NotFound(nickname));
+                (await SendAsync(new UnfollowCommand(memberID, nickname))).Error.Should().Be(MemberErrors.NotFound(nickname));
+            }
+        }
+
+        [Fact]
+        public async Task Should_Read_No_Follows_When_The_Nickname_Is_Not_Valid()
+        {
+            const string nickname = "a-nickname-that-is-too-long";
+
+            using (var session = Infrastructure.OpenStatelessSession())
+            using (new AssertionScope())
+            {
+                var followers = new FollowersQueryHandler(session, Log.Logger);
+                (await followers.HandleAsync(new FollowersQuery(nickname), TestContext.Current.CancellationToken)).Should().BeEmpty();
+
+                var following = new FollowingQueryHandler(session, Log.Logger);
+                (await following.HandleAsync(new FollowingQuery(nickname), TestContext.Current.CancellationToken)).Should().BeEmpty();
+            }
         }
 
         [Fact]

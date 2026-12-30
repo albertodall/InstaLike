@@ -287,7 +287,7 @@ namespace InstaLike.IntegrationTests
         {
             using var session = Infrastructure.OpenStatelessSession();
             return await session.QueryOver<Member>()
-                .Where(NHibernate.Criterion.Restrictions.Eq("Nickname", nickname))
+                .Where(m => m.Nickname.Value == nickname)
                 .RowCountAsync(TestContext.Current.CancellationToken);
         }
     }

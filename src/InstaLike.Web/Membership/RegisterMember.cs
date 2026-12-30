@@ -165,7 +165,7 @@ namespace InstaLike.Web.Membership
         private async Task<Result> CheckAvailabilityAsync(Nickname nickname, Username username, Email email, CancellationToken cancellationToken)
         {
             var membersWithNickname = _session.QueryOver<Member>()
-                .Where(Restrictions.Eq("Nickname", nickname.Value))
+                .Where(m => m.Nickname.Value == nickname.Value)
                 .ToRowCountQuery()
                 .FutureValue<int>();
             var accountsWithUsername = _session.QueryOver<Account>()

@@ -48,10 +48,10 @@ namespace InstaLike.Web.Social
                 var followersQuery = _session.QueryOver(() => follow)
                     .JoinEntityAlias(() => follower, Restrictions.EqProperty(Projections.Property(() => follower.ID), Projections.Property(() => follow.Follower.ID)), JoinType.InnerJoin)
                     .JoinEntityAlias(() => followed, Restrictions.EqProperty(Projections.Property(() => followed.ID), Projections.Property(() => follow.FollowedID)), JoinType.InnerJoin)
-                    .Where(Restrictions.Eq(Projections.Property(() => followed.Nickname), query.Nickname))
+                    .Where(() => followed.Nickname.Value == query.Nickname)
                     .SelectInto(() => new FollowModel
                     {
-                        Nickname = follower.Nickname,
+                        Nickname = follower.Nickname.Value,
                         ProfilePicture = follower.ProfilePicture
                     });
 

@@ -81,7 +81,7 @@ namespace InstaLike.Web.Posts
                         AuthorID = commentEntity.AuthorID,
                         Text = commentEntity.Text,
                         CommentDate = commentEntity.CommentDate,
-                        AuthorNickName = commentAuthor.Nickname
+                        AuthorNickName = commentAuthor.Nickname.Value
                     })
                     .Future<CommentModel>();
 
@@ -109,7 +109,7 @@ namespace InstaLike.Web.Posts
                     .SelectInto(() => new PostDetailModel
                     {
                         PostID = postEntity.ID,
-                        AuthorNickName = postAuthor.Nickname,
+                        AuthorNickName = postAuthor.Nickname.Value,
                         AuthorProfilePicture = postAuthor.ProfilePicture
                     })
                     .FutureValue<PostDetailModel>();
