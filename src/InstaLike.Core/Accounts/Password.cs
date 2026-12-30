@@ -19,7 +19,7 @@ namespace InstaLike.Core.Accounts
         internal const byte MinimumPasswordLength = 6;
         private const byte SaltSize = 16;
         private const byte HashSize = 32;
-        private const int HashIterations = 100000;
+        private const int HashIterations = 600000;
         private const int RegexTimeoutMilliseconds = 1000;
 
         private Password() : base(string.Empty) { }
