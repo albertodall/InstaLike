@@ -5,7 +5,6 @@ using InstaLike.Core.Accounts;
 using InstaLike.Core.SharedKernel;
 using Mocha.Mediator;
 using NHibernate;
-using NHibernate.Criterion;
 using Serilog;
 
 namespace InstaLike.Web.Accounts
@@ -70,7 +69,7 @@ namespace InstaLike.Web.Accounts
         private async Task<Result> CheckEmailAvailabilityAsync(AccountId accountID, Email email, CancellationToken cancellationToken)
         {
             var otherAccountsWithEmail = await _session.QueryOver<Account>()
-                .Where(Restrictions.Eq("Email", email.Value))
+                .Where(a => a.Email.Value == email.Value)
                 .And(a => a.ID != accountID)
                 .RowCountAsync(cancellationToken);
 

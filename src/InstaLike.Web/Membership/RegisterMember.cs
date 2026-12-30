@@ -8,7 +8,6 @@ using InstaLike.Web.Data;
 using InstaLike.Web.Media;
 using Mocha.Mediator;
 using NHibernate;
-using NHibernate.Criterion;
 using Serilog;
 
 namespace InstaLike.Web.Membership
@@ -169,11 +168,11 @@ namespace InstaLike.Web.Membership
                 .ToRowCountQuery()
                 .FutureValue<int>();
             var accountsWithUsername = _session.QueryOver<Account>()
-                .Where(Restrictions.Eq("Username", username.Value))
+                .Where(a => a.Username.Value == username.Value)
                 .ToRowCountQuery()
                 .FutureValue<int>();
             var accountsWithEmail = _session.QueryOver<Account>()
-                .Where(Restrictions.Eq("Email", email.Value))
+                .Where(a => a.Email.Value == email.Value)
                 .ToRowCountQuery()
                 .FutureValue<int>();
 

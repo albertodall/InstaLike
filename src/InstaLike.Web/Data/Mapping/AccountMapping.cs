@@ -12,15 +12,20 @@ namespace InstaLike.Web.Data.Mapping
 
             Id(p => p.ID).CustomType<TypedIdType<AccountId>>().GeneratedBy.Assigned();
 
-            Map(p => p.Username).AnsiString(20)
-                .Access.CamelCaseField(Prefix.Underscore)
-                .Not.Nullable();
+            Component(p => p.Username, m =>
+            {
+                m.Map(p => p.Value).Column("Username").AnsiString(20).Not.Nullable();
+            });
+
             Map(p => p.Password).AnsiString(64)
                 .Access.CamelCaseField(Prefix.Underscore)
                 .Not.Nullable();
-            Map(p => p.Email).AnsiString(50)
-                .Access.CamelCaseField(Prefix.Underscore)
-                .Not.Nullable();
+
+            Component(p => p.Email, m =>
+            {
+                m.Map(p => p.Value).Column("Email").AnsiString(50).Not.Nullable();
+            });
+
             Map(p => p.SecurityStamp)
                 .Not.Nullable();
             Map(p => p.FailedLogInAttempts)

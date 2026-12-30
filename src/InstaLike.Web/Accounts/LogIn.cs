@@ -7,7 +7,6 @@ using InstaLike.Core.SharedKernel;
 using InstaLike.Web.Data;
 using Mocha.Mediator;
 using NHibernate;
-using NHibernate.Criterion;
 using Serilog;
 
 namespace InstaLike.Web.Accounts
@@ -59,7 +58,7 @@ namespace InstaLike.Web.Accounts
         public async ValueTask<Result<(Guid MemberID, Guid SecurityStamp)>> HandleAsync(LogInCommand command, CancellationToken cancellationToken)
         {
             var account = await _session.QueryOver<Account>()
-                .Where(Restrictions.Eq("Username", command.Username))
+                .Where(a => a.Username.Value == command.Username)
                 .SingleOrDefaultAsync(cancellationToken);
             if (account is null)
             {

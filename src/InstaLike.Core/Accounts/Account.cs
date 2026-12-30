@@ -18,20 +18,18 @@ namespace InstaLike.Core.Accounts
         private Account(MemberId memberID, Username username, Password password, Email email)
             : base(AccountId.From(memberID.Value))
         {
-            _username = username;
+            Username = username;
             _password = password;
-            _email = email;
+            Email = email;
             SecurityStamp = Guid.NewGuid();
         }
 
-        private readonly string _username;
-        public virtual Username Username => (Username)_username;
+        public virtual Username Username { get; protected set; }
 
         private string _password;
         public virtual Password Password => (Password)_password;
 
-        private string _email;
-        public virtual Email Email => (Email)_email;
+        public virtual Email Email { get; protected set; }
 
         public virtual Guid SecurityStamp { get; protected set; }
 
@@ -80,7 +78,7 @@ namespace InstaLike.Core.Accounts
 
         public virtual void ChangeEmailAddress(Email email)
         {
-            _email = email;
+            Email = email;
         }
 
         private bool IsLockedOut()

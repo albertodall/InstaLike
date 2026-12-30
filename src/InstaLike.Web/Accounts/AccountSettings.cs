@@ -37,7 +37,7 @@ namespace InstaLike.Web.Accounts
 
             var email = await _session.QueryOver<Account>()
                 .Where(a => a.ID == query.AccountID)
-                .Select(a => a.Email)
+                .Select(a => a.Email.Value)
                 .SingleOrDefaultAsync<string>(cancellationToken);
 
             await tx.CommitAsync(cancellationToken);
