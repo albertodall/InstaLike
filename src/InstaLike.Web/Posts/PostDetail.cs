@@ -79,7 +79,7 @@ namespace InstaLike.Web.Posts
                         CommentID = commentEntity.ID,
                         PostID = commentEntity.Post.ID,
                         AuthorID = commentEntity.AuthorID,
-                        Text = commentEntity.Text,
+                        Text = commentEntity.Text.Value,
                         CommentDate = commentEntity.CommentDate,
                         AuthorNickName = commentAuthor.Nickname.Value
                     })

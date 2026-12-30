@@ -16,7 +16,7 @@ namespace InstaLike.Core.Posts
         {
             AuthorID = authorID;
             Picture = picture;
-            _text = text;
+            Text = text;
 
             PostDate = DateTimeOffset.UtcNow;
         }
@@ -25,8 +25,7 @@ namespace InstaLike.Core.Posts
 
         public virtual PictureId Picture { get; protected set; }
 
-        private string _text;
-        public virtual PostText Text => (PostText)_text;
+        public virtual PostText Text { get; protected set; }
 
         private readonly IList<Like> _likes = [];
         public virtual IReadOnlyCollection<Like> Likes => _likes.AsReadOnly();
@@ -43,7 +42,7 @@ namespace InstaLike.Core.Posts
 
         public virtual void UpdateText(PostText text)
         {
-            _text = text.Value;
+            Text = text;
         }
 
         public virtual Result LikeBy(MemberId memberID)

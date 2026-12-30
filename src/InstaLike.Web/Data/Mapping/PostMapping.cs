@@ -13,9 +13,10 @@ namespace InstaLike.Web.Data.Mapping
 
             Id(p => p.ID).CustomType<TypedIdType<PostId>>().GeneratedBy.Assigned();
 
-            Map(p => p.Text).AnsiString(500)
-                .Access.CamelCaseField(Prefix.Underscore)
-                .Not.Nullable();
+            Component(p => p.Text, m =>
+            {
+                m.Map(p => p.Value).Column("Text").AnsiString(500).Not.Nullable();
+            });
 
             Map(p => p.PostDate)
                 .Not.Nullable();

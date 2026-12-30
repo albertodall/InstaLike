@@ -17,7 +17,7 @@ namespace InstaLike.Core.Posts
         {
             Post = post;
             AuthorID = authorID;
-            _text = text;
+            Text = text;
             CommentDate = DateTimeOffset.UtcNow;
         }
 
@@ -25,14 +25,13 @@ namespace InstaLike.Core.Posts
 
         public virtual MemberId AuthorID { get; protected set; }
 
-        private string _text;
-        public virtual CommentText Text => (CommentText)_text;
+        public virtual CommentText Text { get; protected set; }
 
         public virtual DateTimeOffset CommentDate { get; protected set; }
 
         protected internal virtual void UpdateText(CommentText text)
         {
-            _text = text.Value;
+            Text = text;
         }
     }
 }
