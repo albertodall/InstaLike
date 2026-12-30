@@ -17,9 +17,10 @@ namespace InstaLike.Web.Data.Mapping
                 m.Map(p => p.Value).Column("Username").AnsiString(20).Not.Nullable();
             });
 
-            Map(p => p.Password).AnsiString(64)
-                .Access.CamelCaseField(Prefix.Underscore)
-                .Not.Nullable();
+            Component(p => p.Password, m =>
+            {
+                m.Map(p => p.Value).Column("Password").AnsiString(64).Not.Nullable();
+            });
 
             Component(p => p.Email, m =>
             {

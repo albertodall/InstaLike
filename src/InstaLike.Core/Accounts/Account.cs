@@ -19,15 +19,14 @@ namespace InstaLike.Core.Accounts
             : base(AccountId.From(memberID.Value))
         {
             Username = username;
-            _password = password;
+            Password = password;
             Email = email;
             SecurityStamp = Guid.NewGuid();
         }
 
         public virtual Username Username { get; protected set; }
 
-        private string _password;
-        public virtual Password Password => (Password)_password;
+        public virtual Password Password { get; protected set; }
 
         public virtual Email Email { get; protected set; }
 
@@ -70,7 +69,7 @@ namespace InstaLike.Core.Accounts
                 return Result.Failure(AccountErrors.WrongCurrentPassword);
             }
 
-            _password = newPassword;
+            Password = newPassword;
             SecurityStamp = Guid.NewGuid();
             RaiseDomainEvent(new AccountPasswordChangedEvent(ID));
             return Result.Ok();

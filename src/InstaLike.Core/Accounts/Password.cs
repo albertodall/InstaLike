@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
@@ -13,8 +12,9 @@ namespace InstaLike.Core.Accounts
     /// </summary>
     /// <remarks>
     /// Passwords created through this type must contain at least six characters.
+    /// The string representation hides the hash, so that it does not end up in logs or messages.
     /// </remarks>
-    public sealed partial class Password : ValueObject
+    public sealed partial class Password : ValueObject<string>
     {
         internal const byte MinimumPasswordLength = 6;
         private const byte SaltSize = 16;
@@ -22,21 +22,11 @@ namespace InstaLike.Core.Accounts
         private const int HashIterations = 100000;
         private const int RegexTimeoutMilliseconds = 1000;
 
-        private string HashedValue { get; }
+        private Password() : base(string.Empty) { }
 
-#pragma warning disable CS8618
-        private Password() { }
-#pragma warning restore CS8618
+        private Password(string base64String) : base(base64String) { }
 
-        private Password(string base64String) : this()
-        {
-            HashedValue = base64String;
-        }
-
-        private Password(byte[] hash) : this()
-        {
-            HashedValue = Convert.ToBase64String(hash);
-        }
+        private Password(byte[] hash) : base(Convert.ToBase64String(hash)) { }
 
         /// <summary>
         /// Creates a password from a plain text string.
@@ -59,15 +49,10 @@ namespace InstaLike.Core.Accounts
 
         public bool HashMatches(string password)
         {
-            var storedHashedPassword = Convert.FromBase64String(HashedValue);
+            var storedHashedPassword = Convert.FromBase64String(Value);
             var saltPart = storedHashedPassword.AsSpan(0, SaltSize).ToArray();
             var hashedPassword = saltPart.Concat(DeriveHash(password, saltPart)).ToArray();
             return CryptographicOperations.FixedTimeEquals(hashedPassword, storedHashedPassword);
-        }
-
-        public static implicit operator string(Password password)
-        {
-            return password.HashedValue;
         }
 
         public static explicit operator Password(string base64Password)
@@ -85,15 +70,7 @@ namespace InstaLike.Core.Accounts
             return new Password(hashBytes);
         }
 
-        public override string ToString()
-        {
-            return HashedValue;
-        }
-
-        protected override IEnumerable<object> GetEqualityComponents()
-        {
-            yield return HashedValue;
-        }
+        public override string ToString() => "***";
 
         private static string HashPassword(string password)
         {

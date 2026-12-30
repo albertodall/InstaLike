@@ -48,6 +48,14 @@ namespace InstaLike.Core.Tests
         }
 
         [Fact]
+        public void Should_Not_Show_The_Hash_As_Text()
+        {
+            var sut = Password.Create("password123").Value;
+
+            sut.ToString().Should().Be("***");
+        }
+
+        [Fact]
         public void Should_Not_Convert_A_Non_Base64_String_To_Password()
         {
             string sut = "xyz123$$";
